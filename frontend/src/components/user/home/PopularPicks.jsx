@@ -1,0 +1,76 @@
+import { Link } from "react-router-dom";
+import { useState } from "react";
+import Reveal from "../../../components/common/Reveal";
+import ProductCard from "../../../components/user/ProductCard";
+import { popularProducts } from "../../../data/products";
+
+export default function PopularPicks() {
+  const [showAll, setShowAll] = useState(false);
+  const displayedProducts = showAll ? popularProducts : popularProducts.slice(0, 9);
+
+  return (
+    <section className="flex flex-col gap-8 md:gap-10">
+      {/* Header */}
+      <div className="text-center">
+        <Reveal>
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-accent/10 px-4 py-2">
+            <span className="text-sm font-semibold text-accent">Popular Products</span>
+          </div>
+        </Reveal>
+        <Reveal delay={80}>
+          <h2 className="font-display text-4xl font-bold text-ink md:text-5xl">
+            Trending rentals
+          </h2>
+        </Reveal>
+        <Reveal delay={160}>
+          <p className="mt-4 text-lg text-muted">
+            Most loved items by our customers this month
+          </p>
+        </Reveal>
+      </div>
+
+      {/* Products Grid - 3 columns centered */}
+      <div className="mx-auto grid w-full max-w-5xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {displayedProducts.map((p, i) => (
+          <Reveal key={p.id} delay={240 + i * 60}>
+            <ProductCard product={p} />
+          </Reveal>
+        ))}
+      </div>
+
+      {/* See More Button */}
+      {!showAll && popularProducts.length > 9 && (
+        <Reveal delay={800}>
+          <div className="text-center">
+            <button
+              onClick={() => setShowAll(true)}
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-primary-hover"
+            >
+              See More Products
+              <svg className="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+          </div>
+        </Reveal>
+      )}
+
+      {/* Browse All Link */}
+      {showAll && (
+        <Reveal delay={200}>
+          <div className="text-center">
+            <Link
+              to="/shop"
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-primary-hover"
+            >
+              Browse All Products
+              <svg className="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+              </svg>
+            </Link>
+          </div>
+        </Reveal>
+      )}
+    </section>
+  );
+}

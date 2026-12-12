@@ -42,3 +42,9 @@ connectDB().then(() => {
     console.log(`RentEase server running on port ${PORT}`);
   });
 });
+
+app.use((err, req, res, next) => {
+  console.error(err);
+  const status = err.name === "ValidationError" ? 400 : 500;
+  res.status(status).json({ success: false, message: err.message });
+});
