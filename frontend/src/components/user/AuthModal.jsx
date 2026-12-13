@@ -1,0 +1,284 @@
+import { useState, useEffect } from "react";
+import { X } from "lucide-react";
+
+export default function AuthModal({ isOpen, onClose, initialMode = "login" }) {
+  const [mode, setMode] = useState(initialMode);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
+
+  useEffect(() => {
+    // Prevent body scroll when modal is open
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    
+    // Cleanup on unmount
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [isOpen]);
+
+  const switchMode = (newMode) => {
+    if (mode === newMode) return;
+    setIsTransitioning(true);
+    setTimeout(() => {
+      setMode(newMode);
+      setIsTransitioning(false);
+    }, 200);
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div 
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4 overflow-y-auto"
+      onClick={onClose}
+    >
+      {/* Modal Container */}
+      <div 
+        className="relative my-8 flex h-auto max-h-[90vh] w-full max-w-[950px] overflow-hidden rounded-2xl bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Close Button */}
+        <button
+          onClick={onClose}
+          className="absolute right-4 top-4 z-10 flex size-9 items-center justify-center rounded-full bg-black/10 text-ink backdrop-blur-sm transition-all hover:bg-black/20 hover:rotate-90"
+        >
+          <X size={20} />
+        </button>
+
+        {/* Left Side - Form with Slide Animation */}
+        <div className="flex w-full flex-col md:w-[45%]">
+          {/* Form Container with Slide Animation */}
+          <div className="flex flex-1 items-center justify-center p-6 lg:p-10">
+            <div className="w-full max-w-sm">
+              <div
+                className={`transition-all duration-200 ${
+                  isTransitioning
+                    ? "translate-x-8 opacity-0"
+                    : "translate-x-0 opacity-100"
+                }`}
+              >
+                {mode === "login" ? <LoginForm onSwitch={() => switchMode("register")} /> : <RegisterForm onSwitch={() => switchMode("login")} />}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Side - Image with Overlay */}
+        <div 
+          className="hidden w-[55%] bg-cover bg-center md:block relative"
+          style={{
+            backgroundImage: `url('https://images.unsplash.com/photo-1556912173-46c336c7fd55?w=1200&q=80')`,
+          }}
+        >
+          {/* Dark overlay for better text contrast */}
+          <div className="absolute inset-0 bg-gradient-to-br from-primary/90 via-primary/80 to-primary/70" />
+          
+          {/* Content */}
+          <div className="relative flex h-full flex-col items-center justify-center p-12 text-white">
+            <div className="text-center">
+              <div className="mb-6 inline-flex size-24 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
+                <span className="text-5xl font-bold">R</span>
+              </div>
+              <h2 className="mb-4 font-display text-4xl font-bold">
+                Welcome to RentEase
+              </h2>
+              <p className="mb-8 text-lg text-white/90">
+                Your trusted partner for furniture & appliance rentals
+              </p>
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 text-white/90">
+                  <div className="flex size-8 items-center justify-center rounded-full bg-white/20">
+                    <span className="text-lg">✓</span>
+                  </div>
+                  <span>Flexible rental periods (3-12 months)</span>
+                </div>
+                <div className="flex items-center gap-3 text-white/90">
+                  <div className="flex size-8 items-center justify-center rounded-full bg-white/20">
+                    <span className="text-lg">✓</span>
+                  </div>
+                  <span>100% refundable deposits</span>
+                </div>
+                <div className="flex items-center gap-3 text-white/90">
+                  <div className="flex size-8 items-center justify-center rounded-full bg-white/20">
+                    <span className="text-lg">✓</span>
+                  </div>
+                  <span>Free maintenance & support</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LoginForm({ onSwitch }) {
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    alert("Login functionality will be connected to backend");
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="mb-6">
+        <h3 className="text-3xl font-bold text-ink">Login</h3>
+        <p className="mt-2 text-sm text-muted">Welcome back! Please enter your details</p>
+      </div>
+
+      <div>
+        <label className="mb-1.5 block text-xs font-medium text-ink">Email Address</label>
+        <input
+          type="email"
+          required
+          placeholder="your@email.com"
+          className="w-full rounded-lg border border-line px-3 py-2.5 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
+
+      <div>
+        <label className="mb-1.5 block text-xs font-medium text-ink">Password</label>
+        <input
+          type="password"
+          required
+          placeholder="••••••••"
+          className="w-full rounded-lg border border-line px-3 py-2.5 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
+
+      <div className="flex items-center justify-between">
+        <label className="flex items-center gap-2 text-xs">
+          <input type="checkbox" className="size-4 rounded border-line text-primary focus:ring-primary/20" />
+          <span className="text-muted">Remember me</span>
+        </label>
+        <button type="button" className="text-xs font-medium text-primary hover:underline">
+          Forgot password?
+        </button>
+      </div>
+
+      <button
+        type="submit"
+        className="w-full rounded-lg bg-primary py-2.5 font-semibold text-white transition-all hover:bg-primary-hover"
+      >
+        Login
+      </button>
+
+      <div className="space-y-3 border-t border-line pt-4">
+        <p className="text-center text-xs text-muted">
+          Don't have an account?{" "}
+          <button
+            type="button"
+            onClick={onSwitch}
+            className="font-semibold text-primary hover:underline"
+          >
+            Create account
+          </button>
+        </p>
+        <p className="text-center text-xs text-muted">
+          By continuing, you agree to our{" "}
+          <a href="#" className="text-primary hover:underline">Terms</a> &{" "}
+          <a href="#" className="text-primary hover:underline">Privacy Policy</a>
+        </p>
+      </div>
+    </form>
+  );
+}
+
+function RegisterForm({ onSwitch }) {
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    alert("Registration functionality will be connected to backend");
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-3">
+      <div className="mb-4">
+        <h3 className="text-3xl font-bold text-ink">Register</h3>
+        <p className="mt-2 text-sm text-muted">Create your account to get started</p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="mb-1 block text-xs font-medium text-ink">First Name</label>
+          <input
+            type="text"
+            required
+            placeholder="John"
+            className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-ink">Last Name</label>
+          <input
+            type="text"
+            required
+            placeholder="Doe"
+            className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="mb-1 block text-xs font-medium text-ink">Email Address</label>
+        <input
+          type="email"
+          required
+          placeholder="your@email.com"
+          className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
+
+      <div>
+        <label className="mb-1 block text-xs font-medium text-ink">Phone Number</label>
+        <input
+          type="tel"
+          required
+          placeholder="+91 98765 43210"
+          className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
+
+      <div>
+        <label className="mb-1 block text-xs font-medium text-ink">Password</label>
+        <input
+          type="password"
+          required
+          placeholder="••••••••"
+          className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
+
+      <button
+        type="submit"
+        className="w-full rounded-lg bg-primary py-2.5 font-semibold text-white transition-all hover:bg-primary-hover"
+      >
+        Create Account
+      </button>
+
+      <div className="space-y-2 border-t border-line pt-3">
+        <p className="text-center text-xs text-muted">
+          Already have an account?{" "}
+          <button
+            type="button"
+            onClick={onSwitch}
+            className="font-semibold text-primary hover:underline"
+          >
+            Login here
+          </button>
+        </p>
+        <p className="text-center text-xs text-muted">
+          By registering, you agree to our{" "}
+          <a href="#" className="text-primary hover:underline">Terms</a> &{" "}
+          <a href="#" className="text-primary hover:underline">Privacy Policy</a>
+        </p>
+      </div>
+    </form>
+  );
+}

@@ -11,7 +11,7 @@ export default function UserLayout({ children }) {
   const isHome = location.pathname === "/";
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas font-sans text-ink">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-canvas font-sans text-ink">
       <UserNavbar cartCount={count} overlay={isHome} />
       <main className={`flex-1 ${isHome ? "" : "mx-auto w-full max-w-[1280px] px-4 py-8 md:px-6 md:py-12"}`}>
         {children ?? <Outlet />}

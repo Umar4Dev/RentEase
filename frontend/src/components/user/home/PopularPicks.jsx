@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import Reveal from "../../../components/common/Reveal";
-import ProductCard from "../../../components/user/ProductCard";
+import ShopProductCard from "../../../components/user/shop/ShopProductCard";
 import { popularProducts } from "../../../data/products";
 
 export default function PopularPicks() {
@@ -33,7 +33,7 @@ export default function PopularPicks() {
       <div className="mx-auto grid w-full max-w-5xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {displayedProducts.map((p, i) => (
           <Reveal key={p.id} delay={240 + i * 60}>
-            <ProductCard product={p} />
+            <ShopProductCard product={p} />
           </Reveal>
         ))}
       </div>

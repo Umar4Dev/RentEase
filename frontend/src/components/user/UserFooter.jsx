@@ -47,8 +47,8 @@ export default function UserFooter() {
           <div className="col-span-2 flex flex-col gap-2">
             <h3 className="text-sm font-medium text-white">Account</h3>
             <Link to="/my-rentals" className={linkCls}>My Rentals</Link>
+            <Link to="/cart" className={linkCls}>Cart</Link>
             <Link to="/maintenance" className={linkCls}>Maintenance</Link>
-            <Link to="/my-rentals" className={linkCls}>Rental history</Link>
           </div>
 
           <div className="col-span-3 flex flex-col gap-2">

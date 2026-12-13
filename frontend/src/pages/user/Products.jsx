@@ -16,10 +16,9 @@ const inPriceRange = (price, range) => {
   return true;
 };
 
-
 export default function Products() {
   const [params] = useSearchParams();
-  const categoryFromUrl = params.get("category"); 
+  const categoryFromUrl = params.get("category");
 
   const [filters, setFilters] = useState({
     ...emptyFilters,
@@ -28,6 +27,8 @@ export default function Products() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("popular");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 9;
 
   useEffect(() => {
     setFilters((f) => ({ ...f, categories: categoryFromUrl ? [categoryFromUrl] : [] }));
@@ -52,53 +53,107 @@ export default function Products() {
   const reset = () => {
     setFilters(emptyFilters);
     setQuery("");
+    setCurrentPage(1);
   };
 
+  // Pagination
+  const totalPages = Math.ceil(results.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedResults = results.slice(startIndex, startIndex + itemsPerPage);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filters, query, sort]);
+
   return (
-    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-8">
-      <Reveal className="hidden lg:col-span-3 lg:block">
-        <FilterSidebar filters={filters} setFilters={setFilters} onReset={reset} className="flex" />
-      </Reveal>
+    <div className="mx-auto max-w-[1400px] px-4 py-8 md:px-6">
+      <div className="flex gap-6">
+        {/* Sidebar */}
+        <div className="hidden lg:block lg:w-64">
+          <FilterSidebar filters={filters} setFilters={setFilters} onReset={reset} />
+        </div>
 
-      <div className="flex flex-col gap-4 lg:col-span-9 lg:gap-6">
-        <ShopToolbar
-          city={filters.city}
-          count={results.length}
-          query={query}
-          setQuery={setQuery}
-          sort={sort}
-          setSort={setSort}
-          activeFilters={activeFilters}
-          filtersOpen={filtersOpen}
-          onToggleFilters={() => setFiltersOpen((v) => !v)}
-          mobilePanel={
-            <Collapse open={filtersOpen}>
-              <FilterSidebar filters={filters} setFilters={setFilters} onReset={reset} className="flex" />
-            </Collapse>
-          }
-        />
+        {/* Main */}
+        <div className="flex-1 space-y-6">
+          <ShopToolbar
+            city={filters.city}
+            count={results.length}
+            query={query}
+            setQuery={setQuery}
+            sort={sort}
+            setSort={setSort}
+            activeFilters={activeFilters}
+            filtersOpen={filtersOpen}
+            onToggleFilters={() => setFiltersOpen((v) => !v)}
+            mobilePanel={
+              <Collapse open={filtersOpen}>
+                <div className="mt-4">
+                  <FilterSidebar filters={filters} setFilters={setFilters} onReset={reset} />
+                </div>
+              </Collapse>
+            }
+          />
 
-        {results.length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:gap-6 xl:grid-cols-3">
-            {results.map((p, i) => (
-              <Reveal key={p.id} delay={(i % 3) * 100} className="h-full">
-                <ShopProductCard product={p} />
-              </Reveal>
-            ))}
-          </div>
-        ) : (
-          <Reveal className="rounded-xl border border-line bg-white p-8 text-center">
-            <h2 className="font-display text-2xl font-semibold text-ink">Nothing matches these filters</h2>
-            <p className="mt-1 text-sm text-muted">Try removing a filter or searching for something else.</p>
-            <button
-              type="button"
-              onClick={reset}
-              className="mt-4 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-white transition hover:-translate-y-0.5 hover:shadow-md"
-            >
-              Reset filters
-            </button>
-          </Reveal>
-        )}
+          {results.length > 0 ? (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {paginatedResults.map((p, i) => (
+                  <Reveal key={p.id} delay={i * 50}>
+                    <ShopProductCard product={p} />
+                  </Reveal>
+                ))}
+              </div>
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-2 pt-4">
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="rounded-lg border border-line px-4 py-2 text-sm text-ink transition-all hover:border-primary hover:text-primary disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+
+                  <div className="flex gap-1">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        onClick={() => setCurrentPage(page)}
+                        className={`size-9 rounded-lg text-sm transition-all ${
+                          currentPage === page
+                            ? "bg-primary text-white"
+                            : "border border-line text-ink hover:border-primary"
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className="rounded-lg border border-line px-4 py-2 text-sm text-ink transition-all hover:border-primary hover:text-primary disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="rounded-xl border border-line bg-white p-12 text-center">
+              <h2 className="text-xl font-medium text-ink">No products found</h2>
+              <p className="mt-2 text-sm text-muted">Try adjusting your filters</p>
+              <button
+                onClick={reset}
+                className="mt-4 rounded-lg bg-primary px-6 py-2 text-sm text-white hover:bg-primary-hover"
+              >
+                Clear Filters
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

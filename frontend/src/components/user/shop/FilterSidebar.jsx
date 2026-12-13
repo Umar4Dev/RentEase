@@ -1,40 +1,49 @@
-import { Check } from "lucide-react";
+import { X, MapPin, Package, DollarSign } from "lucide-react";
 import { filterOptions } from "../../../../src/data/products";
 
-function Option({ type, name, label, checked, onChange }) {
-  const isRadio = type === "radio";
+function RadioOption({ name, label, checked, onChange }) {
   return (
-    <label className="group flex cursor-pointer items-center gap-2 text-sm leading-[22px] text-ink">
-      <span className="relative flex size-4 shrink-0 items-center justify-center">
+    <label className="flex cursor-pointer items-center gap-2.5 py-1.5 transition-colors hover:text-primary">
+      <div className="relative flex size-4 shrink-0 items-center justify-center">
         <input
-          type={type}
+          type="radio"
           name={name}
           checked={checked}
           onChange={onChange}
-          className={`peer size-4 cursor-pointer appearance-none border border-[#6b7280] bg-white transition checked:border-primary checked:bg-primary focus-visible:ring-2 focus-visible:ring-primary/30 group-hover:border-primary ${
-            isRadio ? "rounded-full" : "rounded-[4px]"
-          }`}
+          className="peer size-4 cursor-pointer appearance-none rounded-full border-2 border-muted/50 transition checked:border-primary checked:bg-primary"
         />
-        {isRadio ? (
-          <span className="pointer-events-none absolute size-1.5 rounded-full bg-white opacity-0 transition-opacity peer-checked:opacity-100" />
-        ) : (
-          <Check
-            strokeWidth={3}
-            className="pointer-events-none absolute size-3 text-white opacity-0 transition-opacity peer-checked:opacity-100"
-          />
-        )}
+        <div className="pointer-events-none absolute size-1.5 rounded-full bg-white opacity-0 peer-checked:opacity-100" />
+      </div>
+      <span className={`text-sm transition-colors ${checked ? "font-medium text-ink" : "text-muted"}`}>
+        {label}
       </span>
-      {label}
     </label>
   );
 }
 
-function Group({ title, first = false, children }) {
+function CheckboxOption({ label, checked, onChange }) {
   return (
-    <div className={`flex flex-col gap-[7.5px] ${first ? "" : "border-t border-line pt-4"}`}>
-      <h3 className="text-sm font-medium leading-5 text-ink">{title}</h3>
-      {children}
-    </div>
+    <label className="flex cursor-pointer items-center gap-2.5 py-1.5 transition-colors hover:text-primary">
+      <div className="relative flex size-4 shrink-0 items-center justify-center">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={onChange}
+          className="peer size-4 cursor-pointer appearance-none rounded border-2 border-muted/50 transition checked:border-primary checked:bg-primary"
+        />
+        <svg
+          className="pointer-events-none absolute size-3 text-white opacity-0 peer-checked:opacity-100"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+      <span className={`text-sm transition-colors ${checked ? "font-medium text-ink" : "text-muted"}`}>
+        {label}
+      </span>
+    </label>
   );
 }
 
@@ -47,68 +56,81 @@ export default function FilterSidebar({ filters, setFilters, onReset, className 
         : [...f.categories, slug],
     }));
 
+  const hasActiveFilters = filters.city || filters.categories.length > 0 || filters.price;
+
   return (
-    <aside className={`flex-col gap-6 rounded-xl border border-line bg-white p-6 ${className}`}>
-      <div className="flex items-center justify-between border-b border-line pb-2">
-        <h2 className="text-lg font-semibold leading-[26px] text-ink">Filters</h2>
-        <button
-          type="button"
-          onClick={onReset}
-          className="text-[13px] font-medium text-primary transition-opacity hover:opacity-70"
-        >
-          Reset
-        </button>
+    <aside className={`sticky top-20 rounded-xl border border-line bg-white p-4 ${className}`}>
+      {/* Header */}
+      <div className="mb-4 flex items-center justify-between border-b border-line pb-3">
+        <h3 className="text-sm font-semibold text-ink">Filters</h3>
+        {hasActiveFilters && (
+          <button
+            onClick={onReset}
+            className="flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-hover"
+          >
+            <X size={12} />
+            Clear
+          </button>
+        )}
       </div>
 
-      <Group title="City" first>
-        {filterOptions.cities.map((c) => (
-          <Option
-            key={c}
-            type="radio"
-            name="city"
-            label={c}
-            checked={filters.city === c}
-            onChange={() => setFilters((f) => ({ ...f, city: c }))}
-          />
-        ))}
-      </Group>
+      <div className="space-y-5">
+        {/* Location */}
+        <div className="rounded-lg border border-line bg-sage/5 p-3">
+          <div className="mb-2 flex items-center gap-2">
+            <MapPin size={16} className="text-primary" />
+            <span className="text-xs font-semibold uppercase tracking-wider text-ink">Location</span>
+          </div>
+          <div className="space-y-0.5">
+            {filterOptions.cities.map((c) => (
+              <RadioOption
+                key={c}
+                name="city"
+                label={c}
+                checked={filters.city === c}
+                onChange={() => setFilters((f) => ({ ...f, city: c }))}
+              />
+            ))}
+          </div>
+        </div>
 
-      <Group title="Furniture">
-        {filterOptions.furniture.map((o) => (
-          <Option
-            key={o.slug}
-            type="checkbox"
-            label={o.label}
-            checked={filters.categories.includes(o.slug)}
-            onChange={() => toggleCategory(o.slug)}
-          />
-        ))}
-      </Group>
+        {/* Category */}
+        <div className="rounded-lg border border-line bg-sage/5 p-3">
+          <div className="mb-2 flex items-center gap-2">
+            <Package size={16} className="text-primary" />
+            <span className="text-xs font-semibold uppercase tracking-wider text-ink">Category</span>
+          </div>
+          <div className="space-y-0.5">
+            {[...filterOptions.furniture, ...filterOptions.appliances].map((o) => (
+              <CheckboxOption
+                key={o.slug}
+                label={o.label}
+                checked={filters.categories.includes(o.slug)}
+                onChange={() => toggleCategory(o.slug)}
+              />
+            ))}
+          </div>
+        </div>
 
-      <Group title="Appliances">
-        {filterOptions.appliances.map((o) => (
-          <Option
-            key={o.slug}
-            type="checkbox"
-            label={o.label}
-            checked={filters.categories.includes(o.slug)}
-            onChange={() => toggleCategory(o.slug)}
-          />
-        ))}
-      </Group>
-
-      <Group title="Monthly rent">
-        {filterOptions.prices.map((p) => (
-          <Option
-            key={p.id}
-            type="radio"
-            name="price"
-            label={p.label}
-            checked={filters.price === p.id}
-            onChange={() => setFilters((f) => ({ ...f, price: p.id }))}
-          />
-        ))}
-      </Group>
+        {/* Price */}
+        <div className="rounded-lg border border-line bg-sage/5 p-3">
+          <div className="mb-2 flex items-center gap-2">
+            <DollarSign size={16} className="text-primary" />
+            <span className="text-xs font-semibold uppercase tracking-wider text-ink">Price Range</span>
+          </div>
+          <div className="space-y-0.5">
+            {filterOptions.prices.map((p) => (
+              <RadioOption
+                key={p.id}
+                name="price"
+                label={p.label}
+                checked={filters.price === p.id}
+                onChange={() => setFilters((f) => ({ ...f, price: p.id }))}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
     </aside>
   );
 }
