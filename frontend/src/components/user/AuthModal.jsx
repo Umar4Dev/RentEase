@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
-import { X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Eye, EyeOff, X } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
 
 export default function AuthModal({ isOpen, onClose, initialMode = "login" }) {
   const [mode, setMode] = useState(initialMode);
@@ -64,7 +66,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = "login" }) {
                     : "translate-x-0 opacity-100"
                 }`}
               >
-                {mode === "login" ? <LoginForm onSwitch={() => switchMode("register")} /> : <RegisterForm onSwitch={() => switchMode("login")} />}
+                {mode === "login" ? <LoginForm onSwitch={() => switchMode("register")} onClose={onClose} /> : <RegisterForm onSwitch={() => switchMode("login")} />}
               </div>
             </div>
           </div>
@@ -120,10 +122,33 @@ export default function AuthModal({ isOpen, onClose, initialMode = "login" }) {
   );
 }
 
-function LoginForm({ onSwitch }) {
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    alert("Login functionality will be connected to backend");
+function LoginForm({ onSwitch, onClose }) {
+  const { login } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (isSubmitting) return;
+
+    setError("");
+    setIsSubmitting(true);
+
+    try {
+      await login(email, password);
+      onClose();
+    } catch (loginError) {
+      setError(
+        loginError.response?.data?.message ||
+          loginError.message ||
+          "Unable to sign in. Please try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -134,40 +159,61 @@ function LoginForm({ onSwitch }) {
       </div>
 
       <div>
-        <label className="mb-1.5 block text-xs font-medium text-ink">Email Address</label>
+        <label htmlFor="customer-login-email" className="mb-1.5 block text-xs font-medium text-ink">Email Address</label>
         <input
+          id="customer-login-email"
           type="email"
           required
           placeholder="your@email.com"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
           className="w-full rounded-lg border border-line px-3 py-2.5 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
       </div>
 
       <div>
-        <label className="mb-1.5 block text-xs font-medium text-ink">Password</label>
-        <input
-          type="password"
-          required
-          placeholder="••••••••"
-          className="w-full rounded-lg border border-line px-3 py-2.5 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-        />
+        <label htmlFor="customer-login-password" className="mb-1.5 block text-xs font-medium text-ink">Password</label>
+        <div className="relative">
+          <input
+            id="customer-login-password"
+            type={isPasswordVisible ? "text" : "password"}
+            required
+            placeholder="••••••••"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            className="w-full rounded-lg border border-line px-3 py-2.5 pr-10 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+          <button
+            type="button"
+            onClick={() => setIsPasswordVisible((visible) => !visible)}
+            aria-label={isPasswordVisible ? "Hide password" : "Show password"}
+            aria-pressed={isPasswordVisible}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-primary"
+          >
+            {isPasswordVisible ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+        </div>
       </div>
+
+      {error && (
+        <p role="alert" className="text-xs text-red-600">
+          {error}
+        </p>
+      )}
 
       <div className="flex items-center justify-between">
         <label className="flex items-center gap-2 text-xs">
           <input type="checkbox" className="size-4 rounded border-line text-primary focus:ring-primary/20" />
           <span className="text-muted">Remember me</span>
         </label>
-        <button type="button" className="text-xs font-medium text-primary hover:underline">
-          Forgot password?
-        </button>
       </div>
 
       <button
         type="submit"
+        disabled={isSubmitting}
         className="w-full rounded-lg bg-primary py-2.5 font-semibold text-white transition-all hover:bg-primary-hover"
       >
-        Login
+        {isSubmitting ? "Signing in..." : "Login"}
       </button>
 
       <div className="space-y-3 border-t border-line pt-4">
@@ -180,6 +226,12 @@ function LoginForm({ onSwitch }) {
           >
             Create account
           </button>
+        </p>
+        <p className="text-center text-xs text-muted">
+          Want to sell or rent out products?{" "}
+          <Link to="/vendor/apply" className="font-semibold text-primary hover:underline">
+            Become a vendor
+          </Link>
         </p>
         <p className="text-center text-xs text-muted">
           By continuing, you agree to our{" "}

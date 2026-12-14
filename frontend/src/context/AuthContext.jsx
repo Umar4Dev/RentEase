@@ -17,6 +17,9 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     const { data } = await api.post("/auth/login", { email, password });
+    if (data.user?.role !== "user") {
+      throw new Error("This account is not a customer account");
+    }
     saveSession(data);
     return data.user;
   };
