@@ -20,6 +20,7 @@ const run = async () => {
     user.roles = [...new Set([...getUserRoles(user), "admin"])];
     user.role = "admin";
     user.status = "active";
+    user.emailVerified = true;
     await user.save();
   } else {
     if (!ADMIN_NAME || !ADMIN_PASSWORD) {
@@ -36,6 +37,8 @@ const run = async () => {
       password: ADMIN_PASSWORD,
       roles: ["admin"],
       role: "admin",
+      status: "active",
+      emailVerified: true,
     });
   }
 

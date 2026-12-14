@@ -8,10 +8,6 @@ export default function AuthModal({ isOpen, onClose, initialMode = "login" }) {
   const [isTransitioning, setIsTransitioning] = useState(false);
 
   useEffect(() => {
-    setMode(initialMode);
-  }, [initialMode]);
-
-  useEffect(() => {
     // Prevent body scroll when modal is open
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -123,10 +119,12 @@ export default function AuthModal({ isOpen, onClose, initialMode = "login" }) {
 }
 
 function LoginForm({ onSwitch, onClose }) {
-  const { login } = useAuth();
+  const { login, resendVerification } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [verificationMessage, setVerificationMessage] = useState("");
+  const [canResendVerification, setCanResendVerification] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
@@ -135,12 +133,17 @@ function LoginForm({ onSwitch, onClose }) {
     if (isSubmitting) return;
 
     setError("");
+    setVerificationMessage("");
+    setCanResendVerification(false);
     setIsSubmitting(true);
 
     try {
       await login(email, password);
       onClose();
     } catch (loginError) {
+      setCanResendVerification(
+        loginError.response?.data?.code === "EMAIL_NOT_VERIFIED",
+      );
       setError(
         loginError.response?.data?.message ||
           loginError.message ||
@@ -148,6 +151,20 @@ function LoginForm({ onSwitch, onClose }) {
       );
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setError("");
+    setVerificationMessage("");
+    try {
+      const response = await resendVerification(email);
+      setVerificationMessage(response.message);
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+          "Unable to resend the verification email. Please try again.",
+      );
     }
   };
 
@@ -200,6 +217,20 @@ function LoginForm({ onSwitch, onClose }) {
           {error}
         </p>
       )}
+      {canResendVerification && (
+        <button
+          type="button"
+          onClick={handleResendVerification}
+          className="text-left text-xs font-semibold text-primary hover:underline"
+        >
+          Resend verification email
+        </button>
+      )}
+      {verificationMessage && (
+        <p role="status" className="text-xs text-primary">
+          {verificationMessage}
+        </p>
+      )}
 
       <div className="flex items-center justify-between">
         <label className="flex items-center gap-2 text-xs">
@@ -244,10 +275,61 @@ function LoginForm({ onSwitch, onClose }) {
 }
 
 function RegisterForm({ onSwitch }) {
-  const handleSubmit = (e) => {
+  const { register } = useAuth();
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRegistered, setIsRegistered] = useState(false);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    alert("Registration functionality will be connected to backend");
+    if (isSubmitting) return;
+
+    setError("");
+    setIsSubmitting(true);
+    try {
+      await register({
+        name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+        email,
+        phone,
+        password,
+      });
+      setIsRegistered(true);
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+          requestError.message ||
+          "Unable to create your account. Please try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  if (isRegistered) {
+    return (
+      <div className="space-y-4">
+        <div>
+          <h3 className="text-3xl font-bold text-ink">Check your email</h3>
+          <p className="mt-2 text-sm leading-6 text-muted">
+            Your account was created. Follow the verification link sent to{" "}
+            <span className="font-medium text-ink">{email}</span> before signing in.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onSwitch}
+          className="w-full rounded-lg bg-primary py-2.5 font-semibold text-white transition-all hover:bg-primary-hover"
+        >
+          Back to login
+        </button>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
@@ -263,6 +345,8 @@ function RegisterForm({ onSwitch }) {
             type="text"
             required
             placeholder="John"
+            value={firstName}
+            onChange={(event) => setFirstName(event.target.value)}
             className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
@@ -272,6 +356,8 @@ function RegisterForm({ onSwitch }) {
             type="text"
             required
             placeholder="Doe"
+            value={lastName}
+            onChange={(event) => setLastName(event.target.value)}
             className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
@@ -283,6 +369,8 @@ function RegisterForm({ onSwitch }) {
           type="email"
           required
           placeholder="your@email.com"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
           className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
       </div>
@@ -293,6 +381,8 @@ function RegisterForm({ onSwitch }) {
           type="tel"
           required
           placeholder="+91 98765 43210"
+          value={phone}
+          onChange={(event) => setPhone(event.target.value)}
           className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
       </div>
@@ -302,16 +392,26 @@ function RegisterForm({ onSwitch }) {
         <input
           type="password"
           required
+          minLength={6}
           placeholder="••••••••"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
           className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
       </div>
 
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
+          {error}
+        </p>
+      )}
+
       <button
         type="submit"
-        className="w-full rounded-lg bg-primary py-2.5 font-semibold text-white transition-all hover:bg-primary-hover"
+        disabled={isSubmitting}
+        className="w-full rounded-lg bg-primary py-2.5 font-semibold text-white transition-all hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
       >
-        Create Account
+        {isSubmitting ? "Creating account..." : "Create Account"}
       </button>
 
       <div className="space-y-2 border-t border-line pt-3">

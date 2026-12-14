@@ -16,7 +16,7 @@ const options = {
     ],
     tags: [
       { name: "Health", description: "API status checks" },
-      { name: "Auth", description: "Registration, sign-in, and user profile" },
+      { name: "Auth", description: "Registration, verification, sign-in, and session management" },
       { name: "Admin", description: "Admin portal: user and role management" },
       { name: "Categories", description: "Product category catalog" },
       { name: "Maintenance", description: "Customer requests and Admin/Vendor work" },
@@ -81,6 +81,7 @@ const options = {
           properties: {
             success: { type: "boolean", example: false },
             message: { type: "string", example: "Request could not be completed" },
+            code: { type: "string", example: "EMAIL_NOT_VERIFIED" },
           },
         },
         MessageResponse: {
@@ -117,6 +118,28 @@ const options = {
             password: { type: "string" },
           },
         },
+        EmailInput: {
+          type: "object",
+          required: ["email"],
+          properties: {
+            email: { type: "string", format: "email", maxLength: 254 },
+          },
+        },
+        VerificationTokenInput: {
+          type: "object",
+          required: ["token"],
+          properties: {
+            token: { type: "string" },
+          },
+        },
+        PasswordResetInput: {
+          type: "object",
+          required: ["token", "password"],
+          properties: {
+            token: { type: "string" },
+            password: { type: "string", minLength: 6 },
+          },
+        },
         AuthUser: {
           type: "object",
           properties: {
@@ -132,6 +155,8 @@ const options = {
               },
             },
             phone: { type: "string" },
+            status: { type: "string", enum: ["active", "suspended"] },
+            emailVerified: { type: "boolean" },
           },
         },
         AuthResponse: {
@@ -139,7 +164,11 @@ const options = {
           required: ["success", "token", "user"],
           properties: {
             success: { type: "boolean", example: true },
-            token: { type: "string", description: "JWT access token" },
+            token: {
+              type: "string",
+              nullable: true,
+              description: "JWT access token; null until email verification after registration",
+            },
             user: { $ref: "#/components/schemas/AuthUser" },
           },
         },

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import Sidebar from "../components/admin/Sidebar";
 import Topbar from "../components/admin/Topbar";
@@ -7,11 +8,20 @@ import { usePortalAuth } from "../context/PortalAuthContext";
 export default function DashboardLayout({ role = "admin" }) {
   const navigate = useNavigate();
   const { portalUser, logoutPortal } = usePortalAuth();
+  const [logoutError, setLogoutError] = useState("");
   const { items, roleLabel } = navConfig[role];
 
-  const handleLogout = () => {
-    logoutPortal();
-    navigate(`/${role}/login`, { replace: true });
+  const handleLogout = async () => {
+    setLogoutError("");
+    try {
+      await logoutPortal();
+      navigate(`/${role}/login`, { replace: true });
+    } catch (error) {
+      setLogoutError(
+        error.response?.data?.message ||
+          "Unable to revoke this session. Please try signing out again.",
+      );
+    }
   };
 
   return (
@@ -19,6 +29,11 @@ export default function DashboardLayout({ role = "admin" }) {
       <Sidebar items={items} />
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <Topbar user={portalUser} roleLabel={roleLabel} onLogout={handleLogout} />
+        {logoutError && (
+          <p role="alert" className="border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
+            {logoutError}
+          </p>
+        )}
         <main className="admin-content-scroll min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
           <Outlet />
         </main>

@@ -44,9 +44,8 @@ export default function AuthShell({ mode, children }) {
 
         {/* Footer row */}
         <div className="flex items-center justify-center border-t border-line pt-5 lg:justify-between lg:pt-4">
-          {/* TODO: point to the vendor sign-up page when it exists */}
           <Link
-            to="/register?role=vendor"
+            to="/vendor/apply"
             className="text-xs leading-[18px] text-muted underline transition-colors hover:text-primary"
           >
             Become a vendor

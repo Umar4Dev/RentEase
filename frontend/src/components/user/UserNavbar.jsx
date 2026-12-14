@@ -207,6 +207,7 @@ export default function UserNavbar({ cartCount = 0, overlay = false }) {
 
       {/* Auth Modal */}
       <AuthModal
+        key={authMode}
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         initialMode={authMode}

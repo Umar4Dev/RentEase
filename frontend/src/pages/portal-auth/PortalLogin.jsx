@@ -25,7 +25,7 @@ const portalContent = {
 export default function PortalLogin({ role }) {
   const content = portalContent[role];
   const Icon = content.icon;
-  const { loginPortal } = usePortalAuth();
+  const { loginPortal, isMockState } = usePortalAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState("");
@@ -33,13 +33,13 @@ export default function PortalLogin({ role }) {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
     setIsSubmitting(true);
 
     try {
-      loginPortal(role, email, password);
+      await loginPortal(role, email, password);
       const requestedPath = location.state?.from?.pathname;
       const portalPath = `/${role}`;
       const destination = requestedPath?.startsWith(`${portalPath}/`)
@@ -75,6 +75,12 @@ export default function PortalLogin({ role }) {
               <p className="mt-2 max-w-md text-sm leading-6 text-[#6b6f65]">
                 {content.description}
               </p>
+
+              {isMockState && (
+              <p className="mt-4 rounded-lg border border-[#d9e3d2] bg-[#f3f7f0] px-3 py-2 text-xs leading-5 text-[#465b3b]">
+                Demo mode is on. Use {role === "admin" ? "admin@gmail.com" : "vendor@gmail.com"} with password 12345.
+              </p>
+              )}
 
               <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-3.5 sm:mt-8 sm:gap-4">
                 <label className="text-xs font-medium text-[#41443d]">

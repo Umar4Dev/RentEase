@@ -1,5 +1,6 @@
 import User from "../models/User.js";
 import VendorApplication from "../models/VendorApplication.js";
+import AuditLog from "../models/AuditLog.js";
 import { getUserRoles } from "../utils/userRoles.js";
 
 export const getUsers = async (req, res) => {
@@ -52,6 +53,7 @@ export const updateUserStatus = async (req, res) => {
     });
   }
 
+  const previousStatus = user.status || "active";
   user.status = status;
   user.roles = roles;
   user.role = roles.includes("admin")
@@ -60,6 +62,15 @@ export const updateUserStatus = async (req, res) => {
       ? "vendor"
       : "user";
   await user.save();
+  if (previousStatus !== status) {
+    await AuditLog.create({
+      actor: req.user._id,
+      target: user._id,
+      action: "user.status.changed",
+      before: { status: previousStatus },
+      after: { status },
+    });
+  }
   const updatedRoles = getUserRoles(user);
   res.json({
     success: true,
@@ -104,6 +115,7 @@ export const updateUserRoles = async (req, res) => {
     });
   }
 
+  const previousRoles = [...getUserRoles(user)].sort();
   const nextRoles = [...new Set(roles)];
   if (nextRoles.includes("vendor")) {
     const approvedApplication = await VendorApplication.findOne({
@@ -126,6 +138,16 @@ export const updateUserRoles = async (req, res) => {
       ? "vendor"
       : "user";
   await user.save();
+  const updatedRoles = [...getUserRoles(user)].sort();
+  if (JSON.stringify(previousRoles) !== JSON.stringify(updatedRoles)) {
+    await AuditLog.create({
+      actor: req.user._id,
+      target: user._id,
+      action: "user.roles.changed",
+      before: { roles: previousRoles },
+      after: { roles: updatedRoles },
+    });
+  }
 
   res.json({
     success: true,
