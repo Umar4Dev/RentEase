@@ -43,7 +43,7 @@ router.use(protect);
  *       409:
  *         $ref: '#/components/responses/Conflict'
  */
-router.post("/", authorize("customer"), createRental);
+router.post("/", authorize("user"), createRental);
 
 /**
  * @swagger
@@ -74,7 +74,7 @@ router.post("/", authorize("customer"), createRental);
  *       403:
  *         $ref: '#/components/responses/Forbidden'
  */
-router.get("/my", authorize("customer"), getMyRentals);
+router.get("/my", authorize("user"), getMyRentals);
 
 /**
  * @swagger
@@ -180,7 +180,7 @@ router.get("/:id", getRentalById);
  *       409:
  *         $ref: '#/components/responses/Conflict'
  */
-router.patch("/:id/cancel", authorize("customer"), cancelRental);
+router.patch("/:id/cancel", authorize("user"), cancelRental);
 
 /**
  * @swagger
@@ -221,7 +221,7 @@ router.patch("/:id/cancel", authorize("customer"), cancelRental);
  *       409:
  *         $ref: '#/components/responses/Conflict'
  */
-router.put("/:id/cancel", authorize("customer"), cancelRental);
+router.put("/:id/cancel", authorize("user"), cancelRental);
 
 /**
  * @swagger
@@ -261,7 +261,7 @@ router.put("/:id/cancel", authorize("customer"), cancelRental);
  *       404:
  *         $ref: '#/components/responses/NotFound'
  */
-router.patch("/:id/extend", authorize("customer"), extendRental);
+router.patch("/:id/extend", authorize("user"), extendRental);
 
 /**
  * @swagger
@@ -301,7 +301,7 @@ router.patch("/:id/extend", authorize("customer"), extendRental);
  *       404:
  *         $ref: '#/components/responses/NotFound'
  */
-router.put("/:id/extend", authorize("customer"), extendRental);
+router.put("/:id/extend", authorize("user"), extendRental);
 
 /**
  * @swagger

@@ -10,7 +10,7 @@ const router = express.Router();
  *   post:
  *     summary: Register a customer account
  *     tags: [Auth]
- *     description: New registrations always receive the customer role; a submitted role is not used.
+ *     description: New registrations always receive the user role; a submitted role is not used.
  *     requestBody:
  *       required: true
  *       content:

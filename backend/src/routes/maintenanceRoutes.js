@@ -39,7 +39,7 @@ router.use(protect);
  *       404:
  *         $ref: '#/components/responses/NotFound'
  */
-router.post("/", authorize("customer"), createRequest);
+router.post("/", authorize("user"), createRequest);
 
 /**
  * @swagger
@@ -61,7 +61,7 @@ router.post("/", authorize("customer"), createRequest);
  *       403:
  *         $ref: '#/components/responses/Forbidden'
  */
-router.get("/my", authorize("customer"), getMyRequests);
+router.get("/my", authorize("user"), getMyRequests);
 
 /**
  * @swagger

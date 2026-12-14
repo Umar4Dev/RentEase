@@ -80,7 +80,7 @@ export const updateUserStatus = async (req, res) => {
 
 export const updateUserRoles = async (req, res) => {
   const { roles } = req.body || {};
-  const allowedRoles = ["customer", "vendor", "admin"];
+  const allowedRoles = ["user", "vendor", "admin"];
   if (
     !Array.isArray(roles) ||
     roles.length === 0 ||
@@ -88,7 +88,7 @@ export const updateUserRoles = async (req, res) => {
   ) {
     return res.status(400).json({
       success: false,
-      message: "Choose one or more valid roles: customer, vendor or admin",
+      message: "Choose one or more valid roles: user, vendor or admin",
     });
   }
 
@@ -116,7 +116,7 @@ export const updateUserRoles = async (req, res) => {
         message: "Approve a Vendor application before granting Vendor access",
       });
     }
-    if (!nextRoles.includes("customer")) nextRoles.push("customer");
+    if (!nextRoles.includes("user")) nextRoles.push("user");
   }
 
   user.roles = nextRoles;

@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
-import { getUserRoles } from "../utils/userRoles.js";
+import { getPrimaryRole, getUserRoles } from "../utils/userRoles.js";
 
 const generateToken = (user) =>
   jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
@@ -14,11 +14,7 @@ const userResponse = (user) => {
     name: user.name,
     email: user.email,
     roles,
-    role: roles.includes("admin")
-      ? "admin"
-      : roles.includes("vendor")
-        ? "vendor"
-        : "user",
+    role: getPrimaryRole(user),
     phone: user.phone,
   };
 };
@@ -62,7 +58,7 @@ export const register = async (req, res) => {
     email: normalizedEmail,
     password,
     phone,
-    roles: ["customer"],
+    roles: ["user"],
     role: "user",
   });
 

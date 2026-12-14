@@ -14,12 +14,12 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: true, minlength: 6, select: false },
     roles: {
       type: [String],
-      enum: ["customer", "vendor", "admin"],
-      default: undefined,
+      enum: ["user", "vendor", "admin"],
+      default: ["user"],
     },
     role: {
       type: String,
-      enum: ["user", "customer", "vendor", "admin"],
+      enum: ["user", "vendor", "admin"],
       default: "user",
     },
     status: {

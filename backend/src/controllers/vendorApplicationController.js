@@ -134,7 +134,7 @@ export const reviewVendorApplication = async (req, res) => {
   }
 
   if (status === "approved") {
-    user.roles = [...new Set([...getUserRoles(user), "customer", "vendor"])];
+    user.roles = [...new Set([...getUserRoles(user), "user", "vendor"])];
     user.role = "vendor";
     try {
       await user.save();

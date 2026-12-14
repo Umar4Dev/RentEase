@@ -41,7 +41,7 @@ const router = express.Router();
  *       409:
  *         $ref: '#/components/responses/Conflict'
  */
-router.post("/", protect, authorize("customer"), applyToBecomeVendor);
+router.post("/", protect, authorize("user"), applyToBecomeVendor);
 
 /**
  * @swagger
@@ -63,7 +63,7 @@ router.post("/", protect, authorize("customer"), applyToBecomeVendor);
  *       403:
  *         $ref: '#/components/responses/Forbidden'
  */
-router.get("/me", protect, authorize("customer", "vendor"), getMyVendorApplication);
+router.get("/me", protect, authorize("user", "vendor"), getMyVendorApplication);
 
 /**
  * @swagger

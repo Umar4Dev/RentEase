@@ -79,7 +79,7 @@ router.patch("/users/:id/status", updateUserStatus);
  *   patch:
  *     summary: Assign roles to a user
  *     tags: [Admin]
- *     description: Admins can update other users, but cannot change their own roles. Granting the vendor role requires an approved Vendor application; the customer role is added automatically.
+ *     description: Admins can update other users, but cannot change their own roles. Granting the vendor role requires an approved Vendor application; the user role is added automatically.
  *     security:
  *       - bearerAuth: []
  *     parameters:

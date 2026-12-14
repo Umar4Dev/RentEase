@@ -128,7 +128,7 @@ const options = {
               type: "array",
               items: {
                 type: "string",
-                enum: ["customer", "vendor", "admin"],
+                enum: ["user", "vendor", "admin"],
               },
             },
             phone: { type: "string" },
@@ -615,7 +615,7 @@ const options = {
               type: "array",
               minItems: 1,
               example: ["admin"],
-              items: { type: "string", enum: ["customer", "vendor", "admin"] },
+              items: { type: "string", enum: ["user", "vendor", "admin"] },
             },
           },
         },
@@ -631,7 +631,7 @@ const options = {
               type: "array",
               items: {
                 type: "string",
-                enum: ["customer", "vendor", "admin"],
+                enum: ["user", "vendor", "admin"],
               },
             },
             role: { type: "string", enum: ["user", "vendor", "admin"] },
