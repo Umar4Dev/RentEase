@@ -12,7 +12,21 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
     password: { type: String, required: true, minlength: 6, select: false },
-    role: { type: String, enum: ["user", "vendor", "admin"], default: "user" },
+    roles: {
+      type: [String],
+      enum: ["customer", "vendor", "admin"],
+      default: undefined,
+    },
+    role: {
+      type: String,
+      enum: ["user", "customer", "vendor", "admin"],
+      default: "user",
+    },
+    status: {
+      type: String,
+      enum: ["active", "suspended"],
+      default: "active",
+    },
     phone: { type: String, trim: true },
     address: {
       line1: String,

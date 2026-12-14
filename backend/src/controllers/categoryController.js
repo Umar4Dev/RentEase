@@ -1,6 +1,17 @@
 import Category from "../models/Category.js";
 
 export const getCategories = async (req, res) => {
+  const allowedTypes = ["furniture", "appliance"];
+  if (
+    req.query.type !== undefined &&
+    (typeof req.query.type !== "string" ||
+      !allowedTypes.includes(req.query.type))
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Type must be furniture or appliance",
+    });
+  }
   const filter = req.query.type ? { type: req.query.type } : {};
   const categories = await Category.find(filter).sort("name");
   res.json({ success: true, count: categories.length, categories });

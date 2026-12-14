@@ -1,8 +1,11 @@
+import { getUserRoles } from "../utils/userRoles.js";
+
 export const authorize = (...roles) => (req, res, next) => {
-  if (!roles.includes(req.user.role)) {
+  const userRoles = getUserRoles(req.user);
+  if (!roles.some((role) => userRoles.includes(role))) {
     return res.status(403).json({
       success: false,
-      message: `Role '${req.user.role}' is not allowed to access this route`,
+      message: "You do not have permission to access this route",
     });
   }
   next();
