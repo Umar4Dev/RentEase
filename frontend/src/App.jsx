@@ -3,14 +3,34 @@ import { Routes, Route } from "react-router-dom";
 import UserRoutes from "./routes/UserRoutes";
 import AdminRoutes from "./routes/AdminRoutes";
 import VendorRoutes from "./routes/VendorRoutes";
+import PortalLogin from "./pages/portal-auth/PortalLogin";
+import PortalProtectedRoute from "./components/common/PortalProtectedRoute";
+import { PortalAuthProvider } from "./context/PortalAuthContext";
 
 export default function App() {
   return (
-    <Routes>
-      {/* One line per portal. Each portal keeps its own routes file. */}
-      <Route path="/admin/*" element={<AdminRoutes />} />
-      <Route path="/vendor/*" element={<VendorRoutes />} />
-      <Route path="/*" element={<UserRoutes />} />
-    </Routes>
+    <PortalAuthProvider>
+      <Routes>
+        <Route path="/admin/login" element={<PortalLogin role="admin" />} />
+        <Route path="/vendor/login" element={<PortalLogin role="vendor" />} />
+        <Route
+          path="/admin/*"
+          element={
+            <PortalProtectedRoute role="admin">
+              <AdminRoutes />
+            </PortalProtectedRoute>
+          }
+        />
+        <Route
+          path="/vendor/*"
+          element={
+            <PortalProtectedRoute role="vendor">
+              <VendorRoutes />
+            </PortalProtectedRoute>
+          }
+        />
+        <Route path="/*" element={<UserRoutes />} />
+      </Routes>
+    </PortalAuthProvider>
   );
 }

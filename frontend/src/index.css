@@ -32,6 +32,15 @@ body {
   padding: 0;
 }
 
+.admin-content-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.admin-content-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 * {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

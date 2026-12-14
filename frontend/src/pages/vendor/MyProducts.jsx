@@ -1,3 +1,5 @@
+import ManageInventory from "../admin/inventory/ManageInventory";
+
 export default function MyProducts() {
-  return <h1 className="font-display text-3xl font-semibold">Vendor MyProducts</h1>;
+  return <ManageInventory basePath="/vendor/products" title="My products" />;
 }
