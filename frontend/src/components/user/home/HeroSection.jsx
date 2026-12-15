@@ -101,21 +101,6 @@ export default function HeroSection() {
             </a>
           </div>
 
-          {/* Stats - Editorial Numbers */}
-          <div className="grid animate-[fadeInUp_0.6s_ease-out] grid-cols-3 gap-6 border-t border-[#E6E2D8] pt-8 opacity-0 [animation-delay:0.8s] [animation-fill-mode:forwards]">
-            <div>
-              <div className="font-display text-3xl font-bold text-[#414B32] lg:text-4xl">500+</div>
-              <div className="mt-1 text-[10px] uppercase tracking-[0.15em] text-[#77776D]">Products</div>
-            </div>
-            <div>
-              <div className="font-display text-3xl font-bold text-[#414B32] lg:text-4xl">10k+</div>
-              <div className="mt-1 text-[10px] uppercase tracking-[0.15em] text-[#77776D]">Customers</div>
-            </div>
-            <div>
-              <div className="font-display text-3xl font-bold text-[#414B32] lg:text-4xl">4.8★</div>
-              <div className="mt-1 text-[10px] uppercase tracking-[0.15em] text-[#77776D]">Rating</div>
-            </div>
-          </div>
         </div>
 
         {/* Right Column - Asymmetric Image Grid */}
@@ -144,7 +129,6 @@ export default function HeroSection() {
             {/* Category Label Overlay - Premium */}
             <div className="absolute bottom-6 left-6 animate-[fadeInUp_0.4s_ease-out] border border-white/20 bg-white/95 px-5 py-3 opacity-0 backdrop-blur-sm [animation-delay:0.9s] [animation-fill-mode:forwards]">
               <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#414B32]">Sofas</span>
-              <div className="mt-1 text-[10px] text-[#77776D]">From ₹1,999/mo</div>
             </div>
 
             {/* Decorative corner accent */}

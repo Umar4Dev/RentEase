@@ -3,7 +3,6 @@ import User from "../models/User.js";
 import RefreshSession from "../models/RefreshSession.js";
 import { emailProvider } from "../services/emailProvider.js";
 import {
-  EMAIL_VERIFICATION_TTL_MS,
   PASSWORD_RESET_TTL_MS,
   REFRESH_SESSION_TTL_MS,
   clearRefreshCookie,
@@ -25,7 +24,6 @@ const userResponse = (user) => {
     role: getPrimaryRole(user),
     phone: user.phone,
     status: user.status,
-    emailVerified: Boolean(user.emailVerified),
   };
 };
 
@@ -56,30 +54,14 @@ const isEmail = (email) =>
   email.length <= 254 &&
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
-const sendEmailVerification = async (user) => {
-  const token = createOpaqueToken();
-  user.emailVerificationTokenHash = hashToken(token);
-  user.emailVerificationExpiresAt = new Date(
-    Date.now() + EMAIL_VERIFICATION_TTL_MS,
-  );
-  await user.save();
-
-  const url = new URL("/verify-email", clientUrl());
-  url.searchParams.set("token", token);
-  await emailProvider.send({
-    to: user.email,
-    subject: "Verify your RentEase email",
-    url: url.toString(),
-  });
-};
-
 export const register = async (req, res) => {
   const { name, email, password, phone } = req.body || {};
 
   if (!name || !email || !password) {
-    return res
-      .status(400)
-      .json({ success: false, message: "Name, email and password are required" });
+    return res.status(400).json({
+      success: false,
+      message: "Name, email and password are required",
+    });
   }
 
   if (
@@ -96,9 +78,10 @@ export const register = async (req, res) => {
   const normalizedEmail = email.trim().toLowerCase();
   const cleanName = name.trim();
   if (!cleanName || cleanName.length > 100) {
-    return res
-      .status(400)
-      .json({ success: false, message: "Name must be between 1 and 100 characters" });
+    return res.status(400).json({
+      success: false,
+      message: "Name must be between 1 and 100 characters",
+    });
   }
   if (!isEmail(normalizedEmail)) {
     return res
@@ -106,9 +89,10 @@ export const register = async (req, res) => {
       .json({ success: false, message: "Enter a valid email address" });
   }
   if (password.length < 6) {
-    return res
-      .status(400)
-      .json({ success: false, message: "Password must be at least 6 characters" });
+    return res.status(400).json({
+      success: false,
+      message: "Password must be at least 6 characters",
+    });
   }
 
   const exists = await User.findOne({ email: normalizedEmail });
@@ -126,13 +110,10 @@ export const register = async (req, res) => {
     roles: ["user"],
     role: "user",
     status: "active",
-    emailVerified: false,
   });
-
-  await sendEmailVerification(user);
   res.status(201).json({
     success: true,
-    token: null,
+    message: "Registration successful!",
     user: userResponse(user),
   });
 };
@@ -150,6 +131,11 @@ export const login = async (req, res) => {
       .status(400)
       .json({ success: false, message: "Email and password must be text" });
   }
+  if (!isEmail(email.trim())) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Enter a valid email address" });
+  }
 
   const user = await User.findOne({ email: email.trim().toLowerCase() }).select(
     "+password",
@@ -165,15 +151,9 @@ export const login = async (req, res) => {
       .status(403)
       .json({ success: false, message: "This account is suspended" });
   }
-  if (!user.emailVerified) {
-    return res.status(403).json({
-      success: false,
-      code: "EMAIL_NOT_VERIFIED",
-      message: "Please verify your email before logging in",
-    });
-  }
 
   const { accessToken } = await createSession(user, res);
+
   res.json({
     success: true,
     token: accessToken,
@@ -187,17 +167,19 @@ export const getMe = async (req, res) => {
 
 export const refresh = async (req, res) => {
   if (!isAllowedRefreshOrigin(req)) {
-    return res
-      .status(403)
-      .json({ success: false, message: "Refresh request origin is not allowed" });
+    return res.status(403).json({
+      success: false,
+      message: "Refresh request origin is not allowed",
+    });
   }
 
   const refreshToken = readRefreshCookie(req);
   if (!refreshToken) {
     clearRefreshCookie(res);
-    return res
-      .status(401)
-      .json({ success: false, message: "Refresh session is missing or expired" });
+    return res.status(401).json({
+      success: false,
+      message: "Refresh session is missing or expired",
+    });
   }
 
   const now = new Date();
@@ -209,24 +191,22 @@ export const refresh = async (req, res) => {
   });
   if (!session) {
     clearRefreshCookie(res);
-    return res
-      .status(401)
-      .json({ success: false, message: "Refresh session is missing or expired" });
+    return res.status(401).json({
+      success: false,
+      message: "Refresh session is missing or expired",
+    });
   }
 
   const user = await User.findById(session.user);
-  if (!user || user.status === "suspended" || !user.emailVerified) {
+  if (!user || user.status === "suspended") {
     session.revokedAt = now;
     await session.save();
     clearRefreshCookie(res);
     return res.status(user ? 403 : 401).json({
       success: false,
-      message:
-        !user
-          ? "This session is no longer valid"
-          : user.status === "suspended"
-            ? "This account is suspended"
-            : "Please verify your email to continue",
+      message: !user
+        ? "This session is no longer valid"
+        : "This account is suspended",
     });
   }
 
@@ -248,9 +228,10 @@ export const refresh = async (req, res) => {
   );
   if (!rotatedSession) {
     clearRefreshCookie(res);
-    return res
-      .status(401)
-      .json({ success: false, message: "Refresh session is missing or expired" });
+    return res.status(401).json({
+      success: false,
+      message: "Refresh session is missing or expired",
+    });
   }
 
   setRefreshCookie(res, nextRefreshToken);
@@ -297,49 +278,6 @@ export const logout = async (req, res) => {
   res.json({ success: true, message: "Logged out" });
 };
 
-export const verifyEmail = async (req, res) => {
-  const { token } = req.body || {};
-  if (typeof token !== "string" || !token) {
-    return res
-      .status(400)
-      .json({ success: false, message: "Verification token is required" });
-  }
-
-  const user = await User.findOne({
-    emailVerificationTokenHash: hashToken(token),
-    emailVerificationExpiresAt: { $gt: new Date() },
-  }).select("+emailVerificationTokenHash +emailVerificationExpiresAt");
-  if (!user) {
-    return res.status(400).json({
-      success: false,
-      message: "Verification token is invalid or expired",
-    });
-  }
-
-  user.emailVerified = true;
-  user.emailVerificationTokenHash = undefined;
-  user.emailVerificationExpiresAt = undefined;
-  await user.save();
-  res.json({ success: true, message: "Email verified. You can now log in." });
-};
-
-export const resendVerification = async (req, res) => {
-  const { email } = req.body || {};
-  if (!isEmail(email)) {
-    return res
-      .status(400)
-      .json({ success: false, message: "Enter a valid email address" });
-  }
-
-  const user = await User.findOne({ email: email.trim().toLowerCase() });
-  if (user && !user.emailVerified) await sendEmailVerification(user);
-
-  res.json({
-    success: true,
-    message: "If the account needs verification, a new email has been sent.",
-  });
-};
-
 export const forgotPassword = async (req, res) => {
   const { email } = req.body || {};
   if (!isEmail(email)) {
@@ -380,7 +318,8 @@ export const resetPassword = async (req, res) => {
   ) {
     return res.status(400).json({
       success: false,
-      message: "A reset token and password of at least 6 characters are required",
+      message:
+        "A reset token and password of at least 6 characters are required",
     });
   }
 
@@ -389,9 +328,10 @@ export const resetPassword = async (req, res) => {
     passwordResetExpiresAt: { $gt: new Date() },
   }).select("+passwordResetTokenHash +passwordResetExpiresAt");
   if (!user) {
-    return res
-      .status(400)
-      .json({ success: false, message: "Password reset token is invalid or expired" });
+    return res.status(400).json({
+      success: false,
+      message: "Password reset token is invalid or expired",
+    });
   }
 
   await RefreshSession.updateMany(
@@ -404,5 +344,8 @@ export const resetPassword = async (req, res) => {
   await user.save();
 
   clearRefreshCookie(res);
-  res.json({ success: true, message: "Password reset successfully. Please log in." });
+  res.json({
+    success: true,
+    message: "Password reset successfully. Please log in.",
+  });
 };

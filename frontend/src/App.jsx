@@ -8,13 +8,12 @@ import PortalProtectedRoute from "./components/common/PortalProtectedRoute";
 import { PortalAuthProvider } from "./context/PortalAuthContext";
 import UserLayout from "./layouts/UserLayout";
 import VendorApplication from "./pages/vendor/VendorApplication";
-import { ResetPasswordPage, VerifyEmailPage } from "./pages/auth/AuthActionPages";
+import { ResetPasswordPage } from "./pages/auth/AuthActionPages";
 
 export default function App() {
   return (
     <PortalAuthProvider>
       <Routes>
-        <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route
           path="/vendor/apply"

@@ -1,52 +1,9 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Trash2, ShoppingBag } from "lucide-react";
-// import { useCart } from "../../context/CartContext";
+import { useCart } from "../../context/CartContext";
 
 export default function Cart() {
-  // Mock data for testing - replace with useCart() when backend is ready
-  const [items, setItems] = useState([
-    {
-      product: "1",
-      name: "3-Seater Premium Linen Sofa",
-      city: "Mumbai",
-      image: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&q=80",
-      monthlyRent: 1999,
-      securityDeposit: 3800,
-      tenureMonths: 6,
-      quantity: 1,
-    },
-    {
-      product: "4",
-      name: "260L Frost-Free Double Door Fridge",
-      city: "Bangalore",
-      image: "https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?w=800&q=80",
-      monthlyRent: 1099,
-      securityDeposit: 2100,
-      tenureMonths: 12,
-      quantity: 1,
-    },
-    {
-      product: "2",
-      name: "Sheesham Queen Size Bed",
-      city: "Pune",
-      image: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=800&q=80",
-      monthlyRent: 1699,
-      securityDeposit: 3200,
-      tenureMonths: 6,
-      quantity: 1,
-    },
-  ]);
-
-  const removeItem = (productId, tenure) => {
-    setItems(items.filter((item) => !(item.product === productId && item.tenureMonths === tenure)));
-  };
-
-  const totalRent = items.reduce((sum, item) => sum + item.monthlyRent * item.quantity, 0);
-  const totalDeposit = items.reduce((sum, item) => sum + item.securityDeposit * item.quantity, 0);
-  const count = items.length;
-
-  // const { items, removeItem, totalRent, totalDeposit, count } = useCart();
+  const { items, removeItem, totalRent, totalDeposit, count } = useCart();
 
   if (items.length === 0) {
     return (
@@ -79,17 +36,23 @@ export default function Cart() {
       <div className="grid gap-6 lg:grid-cols-3">
 
         <div className="space-y-4 lg:col-span-2">
-          {items.map((item, idx) => (
+          {items.map((item) => (
             <div
-              key={`${item.product}-${item.tenureMonths}-${idx}`}
+              key={`${item.product}-${item.tenureMonths}`}
               className="flex gap-4 rounded-xl border border-line bg-white p-4"
             >
               <div className="size-24 shrink-0 overflow-hidden rounded-lg bg-sage/10">
-                <img
-                  src={item.image}
-                  alt={item.name}
-                  className="size-full object-cover"
-                />
+                {item.image ? (
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <div className="flex size-full items-center justify-center">
+                    <span className="font-display text-4xl text-primary/20">R</span>
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-1 flex-col justify-between">

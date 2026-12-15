@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Clock3, Store } from "lucide-react";
-import api from "../../api/axios";
+import { vendorApplicationsApi } from "../../api/modules/vendorApplications";
 import { useAuth } from "../../context/AuthContext";
 
 const initialForm = {
@@ -34,9 +34,9 @@ export default function VendorApplication() {
     if (!canCheckApplication) return undefined;
 
     let isCurrent = true;
-    api
-      .get("/vendor-applications/me")
-      .then(({ data }) => {
+    vendorApplicationsApi
+      .getMine()
+      .then((data) => {
         if (isCurrent) {
           setApplication(data.application ?? null);
           setLoadedUserId(user.id);
@@ -80,7 +80,7 @@ export default function VendorApplication() {
     setError("");
     setIsSubmitting(true);
     try {
-      const { data } = await api.post("/vendor-applications", form);
+      const data = await vendorApplicationsApi.submit(form);
       setApplication(data.application);
     } catch (requestError) {
       setError(

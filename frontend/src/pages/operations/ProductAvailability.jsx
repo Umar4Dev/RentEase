@@ -1,17 +1,16 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Minus, Plus, Power, Search } from "lucide-react";
 import AdminPageHeader from "../../components/admin/AdminPageHeader";
 import AdminStatusBadge from "../../components/admin/AdminStatusBadge";
 import AdminTable from "../../components/admin/AdminTable";
-import {
-  demoVendorName,
-  getProducts,
-  getVendorProducts,
-  updateProductAvailability,
-} from "../../data/adminData";
+import { productsApi } from "../../api/modules/products";
 
-function getScopedProducts(isVendor) {
-  return isVendor ? getVendorProducts(demoVendorName) : getProducts();
+function mapProduct(product) {
+  return {
+    ...product,
+    id: product._id,
+    category: product.category?.name ?? "",
+  };
 }
 
 function getAvailability(product) {
@@ -21,8 +20,40 @@ function getAvailability(product) {
 
 export default function ProductAvailability({ role = "admin" }) {
   const isVendor = role === "vendor";
-  const [products, setProducts] = useState(() => getScopedProducts(isVendor));
+  const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [savingProductId, setSavingProductId] = useState("");
+
+  const loadProducts = async () => {
+    const data = await productsApi.listMine();
+    setProducts(data.products.map(mapProduct));
+  };
+
+  useEffect(() => {
+    let active = true;
+    productsApi
+      .listMine()
+      .then((data) => {
+        if (active) setProducts(data.products.map(mapProduct));
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(
+            requestError.response?.data?.message ||
+              "Unable to load product availability.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -31,9 +62,20 @@ export default function ProductAvailability({ role = "admin" }) {
     );
   }, [products, search]);
 
-  const updateProduct = (id, changes) => {
-    updateProductAvailability(id, changes);
-    setProducts(getScopedProducts(isVendor));
+  const updateProduct = async (id, changes) => {
+    setError("");
+    setSavingProductId(id);
+    try {
+      await productsApi.updateAvailability(id, changes);
+      await loadProducts();
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+          "Unable to update product availability.",
+      );
+    } finally {
+      setSavingProductId("");
+    }
   };
 
   const columns = [
@@ -63,7 +105,7 @@ export default function ProductAvailability({ role = "admin" }) {
           <button
             type="button"
             onClick={() => updateProduct(product.id, { stock: Math.max(0, product.stock - 1) })}
-            disabled={product.stock <= 0}
+            disabled={product.stock <= 0 || savingProductId === product.id}
             aria-label={`Decrease ${product.name} stock`}
             className="flex h-7 w-7 items-center justify-center rounded-md border border-[#e8e6e0] disabled:opacity-40"
           >
@@ -73,6 +115,7 @@ export default function ProductAvailability({ role = "admin" }) {
           <button
             type="button"
             onClick={() => updateProduct(product.id, { stock: product.stock + 1 })}
+            disabled={savingProductId === product.id}
             aria-label={`Increase ${product.name} stock`}
             className="flex h-7 w-7 items-center justify-center rounded-md border border-[#e8e6e0]"
           >
@@ -95,6 +138,7 @@ export default function ProductAvailability({ role = "admin" }) {
         <button
           type="button"
           onClick={() => updateProduct(product.id, { isActive: !product.isActive })}
+          disabled={savingProductId === product.id}
           aria-label={`${product.isActive ? "Pause" : "Activate"} ${product.name} listing`}
           title={`${product.isActive ? "Pause" : "Activate"} listing`}
           className={`flex h-7 w-7 items-center justify-center rounded-md ${
@@ -123,6 +167,12 @@ export default function ProductAvailability({ role = "admin" }) {
         count={`${products.length} products`}
       />
 
+      {error && (
+        <p role="alert" className="rounded-lg border border-[#f1c7c2] bg-[#fff4f2] px-4 py-3 text-sm text-[#8b2822]">
+          {error}
+        </p>
+      )}
+
       <section className="grid gap-3 sm:grid-cols-3">
         {[
           { label: "Available", value: availableCount },
@@ -150,9 +200,9 @@ export default function ProductAvailability({ role = "admin" }) {
       <div className="overflow-hidden rounded-xl border border-[#e8e6e0] bg-white">
         <AdminTable
           columns={columns}
-          data={filteredProducts}
+          data={isLoading ? [] : filteredProducts}
           getRowKey={(product) => product.id}
-          emptyMessage="No products match this search."
+          emptyMessage={isLoading ? "Loading products…" : "No products match this search."}
         />
       </div>
     </div>

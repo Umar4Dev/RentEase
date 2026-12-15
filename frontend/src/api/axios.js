@@ -26,8 +26,6 @@ api.interceptors.response.use(
         "/auth/register",
         "/auth/logout",
         "/auth/refresh",
-        "/auth/verify-email",
-        "/auth/resend-verification",
         "/auth/forgot-password",
         "/auth/reset-password",
       ].some((path) => request.url.includes(path));

@@ -7,9 +7,7 @@ import {
   logout,
   refresh,
   register,
-  resendVerification,
   resetPassword,
-  verifyEmail,
 } from "../src/controllers/authController.js";
 import {
   updateUserRoles,
@@ -75,22 +73,20 @@ const makeUser = (overrides = {}) => ({
   roles: ["user"],
   role: "user",
   status: "active",
-  emailVerified: true,
   matchPassword: async (password) => password === "valid-password",
   save: async () => {},
   ...overrides,
 });
 
-test("registration creates an unverified user without issuing an access token", async (t) => {
+test("registration creates an account without a verification token or login session", async (t) => {
   let createdUser;
-  let sentEmail;
   stub(t, User, "findOne", async () => null);
   stub(t, User, "create", async (data) => {
-    createdUser = makeUser({ ...data, emailVerified: false });
+    createdUser = makeUser(data);
     return createdUser;
   });
-  stub(t, emailProvider, "send", async (email) => {
-    sentEmail = email;
+  stub(t, RefreshSession, "create", async () => {
+    assert.fail("Registration should not create a login session");
   });
 
   const res = makeResponse();
@@ -106,49 +102,53 @@ test("registration creates an unverified user without issuing an access token", 
   );
 
   assert.equal(res.statusCode, 201);
-  assert.equal(res.body.token, null);
-  assert.equal(res.body.user.emailVerified, false);
-  assert.equal(createdUser.emailVerificationTokenHash.length, 64);
-  assert.match(sentEmail.url, /\/verify-email\?token=/);
+  assert.equal(res.body.success, true);
+  assert.equal(res.body.message, "Registration successful!");
+  assert.equal(res.body.token, undefined);
+  assert.equal(createdUser.email, "test@example.com");
+  assert.equal(createdUser.emailVerificationTokenHash, undefined);
 });
 
-test("verification consumes a valid token and marks the account verified", async (t) => {
-  const user = makeUser({
-    emailVerified: false,
-    emailVerificationTokenHash: hashToken("verify-me"),
-    emailVerificationExpiresAt: new Date(Date.now() + 60_000),
+test("registration and login reject malformed email addresses", async (t) => {
+  stub(t, User, "findOne", async () => {
+    assert.fail("Malformed email should be rejected before lookup");
   });
-  let lookup;
-  stub(t, User, "findOne", (criteria) => {
-    lookup = criteria;
-    return queryFor(user);
-  });
+  const registrationResponse = makeResponse();
+  await register(
+    {
+      body: {
+        name: "Test User",
+        email: "not-an-email",
+        password: "valid-password",
+      },
+    },
+    registrationResponse,
+  );
+  assert.equal(registrationResponse.statusCode, 400);
 
-  const res = makeResponse();
-  await verifyEmail({ body: { token: "verify-me" } }, res);
-
-  assert.equal(lookup.emailVerificationTokenHash, hashToken("verify-me"));
-  assert.equal(user.emailVerified, true);
-  assert.equal(user.emailVerificationTokenHash, undefined);
-  assert.equal(res.statusCode, 200);
+  const loginResponse = makeResponse();
+  await login(
+    { body: { email: "not-an-email", password: "valid-password" } },
+    loginResponse,
+  );
+  assert.equal(loginResponse.statusCode, 400);
 });
 
-test("login blocks unverified and suspended users", async (t) => {
+test("login ignores legacy verification state and blocks suspended users", async (t) => {
   let user = makeUser({ emailVerified: false });
   stub(t, User, "findOne", () => queryFor(user));
-  stub(t, RefreshSession, "create", async () => {
-    assert.fail("Blocked login must not create a refresh session");
-  });
+  stub(t, RefreshSession, "create", async () => ({ _id: "session-1" }));
 
-  const unverifiedResponse = makeResponse();
+  const loginResponse = makeResponse();
   await login(
     { body: { email: user.email, password: "valid-password" } },
-    unverifiedResponse,
+    loginResponse,
   );
-  assert.equal(unverifiedResponse.statusCode, 403);
-  assert.equal(unverifiedResponse.body.code, "EMAIL_NOT_VERIFIED");
+  assert.equal(loginResponse.statusCode, 200);
+  assert.equal(loginResponse.body.success, true);
+  assert.equal(loginResponse.body.user.emailVerified, undefined);
 
-  user = makeUser({ status: "suspended" });
+  user = makeUser({ status: "suspended", emailVerified: false });
   const suspendedResponse = makeResponse();
   await login(
     { body: { email: user.email, password: "valid-password" } },
@@ -178,7 +178,7 @@ test("login issues a short-lived access token and stores a refresh-token hash", 
   assert.equal(sessionData.refreshTokenHash.length, 64);
   assert.notEqual(sessionData.refreshTokenHash, res.cookieValue);
   assert.equal(res.body.user.status, "active");
-  assert.equal(res.body.user.emailVerified, true);
+  assert.equal(res.body.user.emailVerified, undefined);
 });
 
 test("refresh rotates its token and rejects suspended users", async (t) => {
@@ -223,7 +223,11 @@ test("protected requests require an active session and check current user status
     { expiresIn: "15m" },
   );
   let currentSession = { _id: "session-1" };
-  let currentUser = makeUser({ roles: ["user", "admin"], role: "admin" });
+  let currentUser = makeUser({
+    roles: ["user", "admin"],
+    role: "admin",
+    emailVerified: false,
+  });
   stub(t, RefreshSession, "findOne", async () => currentSession);
   stub(t, User, "findById", async () => currentUser);
 
@@ -322,37 +326,47 @@ test("password reset revokes refresh sessions before saving the new password", a
   assert.equal(res.statusCode, 200);
 });
 
-test("password recovery endpoints return generic messages for unknown accounts", async (t) => {
+test("forgot password sends a reset link without checking inbox existence", async (t) => {
+  const user = makeUser();
+  let sentEmail;
+  stub(t, User, "findOne", () => queryFor(user));
+  stub(t, emailProvider, "send", async (email) => {
+    sentEmail = email;
+  });
+
+  const res = makeResponse();
+  await forgotPassword({ body: { email: user.email } }, res);
+
+  const token = new URL(sentEmail.url).searchParams.get("token");
+  assert.match(sentEmail.url, /\/reset-password\?token=/);
+  assert.equal(user.passwordResetTokenHash, hashToken(token));
+  assert.equal(res.statusCode, 200);
+});
+
+test("password recovery returns a generic message for unknown accounts", async (t) => {
   stub(t, User, "findOne", async () => null);
   const forgotResponse = makeResponse();
-  const resendResponse = makeResponse();
 
   await forgotPassword(
     { body: { email: "missing@example.com" } },
     forgotResponse,
   );
-  await resendVerification(
-    { body: { email: "missing@example.com" } },
-    resendResponse,
-  );
 
   assert.equal(forgotResponse.statusCode, 200);
-  assert.equal(resendResponse.statusCode, 200);
   assert.match(forgotResponse.body.message, /if the account exists/i);
-  assert.match(resendResponse.body.message, /if the account needs verification/i);
 });
 
-test("Swagger includes every new auth flow at its mounted API path", () => {
+test("Swagger includes active auth flows at their mounted API paths", () => {
   for (const path of [
     "/api/auth/logout",
     "/api/auth/refresh",
-    "/api/auth/verify-email",
-    "/api/auth/resend-verification",
     "/api/auth/forgot-password",
     "/api/auth/reset-password",
   ]) {
     assert.ok(swaggerSpec.paths[path]?.post, `${path} should be documented`);
   }
+  assert.equal(swaggerSpec.paths["/api/auth/verify-email"], undefined);
+  assert.equal(swaggerSpec.paths["/api/auth/resend-verification"], undefined);
   assert.deepEqual(swaggerSpec.components.securitySchemes.bearerAuth, {
     type: "http",
     scheme: "bearer",

@@ -1,69 +1,43 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Reveal from "../../common/Reveal";
+import { categoriesApi } from "../../../api/modules/categories";
 
-const categories = [
-  {
-    id: "bed",
-    name: "Beds",
-    image: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=600&q=80",
-    count: "45+",
-    featured: true,
-  },
-  {
-    id: "sofa",
-    name: "Sofas",
-    image: "https://images.unsplash.com/photo-1540574163026-643ea20ade25?w=600&q=80",
-    count: "38+",
-  },
-  {
-    id: "table",
-    name: "Tables",
-    image: "https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=600&q=80",
-    count: "32+",
-  },
-  {
-    id: "fridge",
-    name: "Refrigerators",
-    image: "https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?w=600&q=80",
-    count: "28+",
-    featured: true,
-  },
-  {
-    id: "washing-machine",
-    name: "Washing Machines",
-    image: "https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=600&q=80",
-    count: "24+",
-  },
-  {
-    id: "tv",
-    name: "Televisions",
-    image: "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?w=600&q=80",
-    count: "36+",
-  },
-  {
-    id: "wardrobe",
-    name: "Wardrobes",
-    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80",
-    count: "22+",
-  },
-  {
-    id: "chair",
-    name: "Chairs",
-    image: "https://images.unsplash.com/photo-1503602642458-232111445657?w=600&q=80",
-    count: "41+",
-  },
-  {
-    id: "microwave",
-    name: "Microwaves",
-    image: "https://images.unsplash.com/photo-1585659722983-3a675dabf23d?w=600&q=80",
-    count: "18+",
-  },
-];
+export default function CategorySection({
+  products = [],
+  productsLoading = false,
+  productsError = "",
+}) {
+  const [categories, setCategories] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
-export default function CategorySection() {
+  useEffect(() => {
+    let active = true;
+    categoriesApi
+      .list()
+      .then((data) => {
+        if (active) setCategories(data.categories);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(
+            requestError.response?.data?.message ||
+              "Unable to load product categories.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <section id="categories">
-      {/* Header */}
       <div className="mb-8 text-center">
         <Reveal>
           <h2 className="font-display text-4xl font-bold text-ink">
@@ -77,43 +51,71 @@ export default function CategorySection() {
         </Reveal>
       </div>
 
-      {/* Masonry Grid */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-5">
-        {categories.map((category, idx) => (
-          <Reveal 
-            key={category.id} 
-            delay={160 + idx * 50}
-            className={category.featured ? "md:col-span-2 md:row-span-2" : ""}
-          >
-            <Link
-              to={`/shop?category=${category.id}`}
-              className="group block h-full overflow-hidden rounded-2xl bg-white shadow-sm transition-all hover:shadow-md"
-            >
-              {/* Image */}
-              <div className={`relative overflow-hidden bg-sage/10 ${category.featured ? "aspect-[4/3]" : "aspect-square"}`}>
-                <img
-                  src={category.image}
-                  alt={category.name}
-                  className="size-full object-cover transition-transform duration-500 group-hover:scale-110"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-ink/60 to-transparent" />
-                
-                {/* Content Overlay */}
-                <div className="absolute bottom-0 left-0 right-0 p-4">
-                  <span className="mb-1 inline-block rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm">
-                    {category.count} items
-                  </span>
-                  <h3 className={`font-semibold text-white ${category.featured ? "text-2xl" : "text-lg"}`}>
-                    {category.name}
-                  </h3>
-                </div>
-              </div>
-            </Link>
-          </Reveal>
-        ))}
-      </div>
+      {error ? (
+        <p role="alert" className="text-center text-sm text-red-700">{error}</p>
+      ) : isLoading || productsLoading ? (
+        <p role="status" className="text-center text-sm text-muted">
+          Loading categories…
+        </p>
+      ) : productsError ? (
+        <p role="alert" className="text-center text-sm text-red-700">
+          {productsError}
+        </p>
+      ) : categories.length ? (
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-5">
+          {categories.map((category, index) => {
+            const image = products.find(
+              (product) => product.categoryId === category._id && product.image,
+            )?.image;
+            const featured = index === 0 || index === 3;
 
-      {/* View All */}
+            return (
+              <Reveal
+                key={category._id}
+                delay={160 + index * 50}
+                className={featured ? "md:col-span-2 md:row-span-2" : ""}
+              >
+                <Link
+                  to={`/shop?category=${encodeURIComponent(category._id)}`}
+                  className="group block h-full overflow-hidden rounded-2xl bg-white shadow-sm transition-all hover:shadow-md"
+                >
+                  <div
+                    className={`relative overflow-hidden bg-sage/10 ${
+                      featured ? "aspect-[4/3]" : "aspect-square"
+                    }`}
+                  >
+                    {image && (
+                      <img
+                        src={image}
+                        alt=""
+                        className="size-full object-cover transition-transform duration-500 group-hover:scale-110"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-ink/60 to-transparent" />
+                    <div className="absolute bottom-0 left-0 right-0 p-4">
+                      <span className="mb-1 inline-block rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium capitalize text-white backdrop-blur-sm">
+                        {category.type}
+                      </span>
+                      <h3
+                        className={`font-semibold text-white ${
+                          featured ? "text-2xl" : "text-lg"
+                        }`}
+                      >
+                        {category.name}
+                      </h3>
+                    </div>
+                  </div>
+                </Link>
+              </Reveal>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="text-center text-sm text-muted">
+          No product categories are available yet.
+        </p>
+      )}
+
       <Reveal delay={800}>
         <div className="mt-8 text-center">
           <Link

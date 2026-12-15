@@ -1,20 +1,24 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Search, Plus, ChevronDown, Pencil, Trash2 } from "lucide-react";
 import AdminTable from "../../../components/admin/AdminTable";
-import {
-  categories,
-  cities,
-  deleteProduct,
-  demoVendorName,
-  getProducts,
-  getVendorProducts,
-} from "../../../data/adminData";
+import { productsApi } from "../../../api/modules/products";
+import { categoriesApi } from "../../../api/modules/categories";
 
-function getStockStatus(stock) {
+function getStockStatus(stock, isActive = true) {
+  if (!isActive) return { label: "Inactive", className: "bg-[#f0efec] text-[#5b5f64]" };
   if (stock === 0) return { label: "Out of stock", className: "bg-[#ffedea] text-[#690005]" };
   if (stock <= 3) return { label: "Low stock", className: "bg-[#e8e6e0] text-[#1f2328]" };
   return { label: "In stock", className: "bg-[#dcebdd] text-[#1f2328]" };
+}
+
+function mapProduct(product) {
+  return {
+    ...product,
+    id: product._id,
+    categoryId: product.category?._id ?? product.category,
+    category: product.category?.name ?? "",
+  };
 }
 
 function FilterSelect({ value, onChange, options, allLabel }) {
@@ -27,7 +31,8 @@ function FilterSelect({ value, onChange, options, allLabel }) {
       >
         <option value="">{allLabel}</option>
         {options.map((option) => {
-          const optionValue = typeof option === "string" ? option : option.id;
+          const optionValue =
+            typeof option === "string" ? option : option.id ?? option._id;
           const optionLabel = typeof option === "string" ? option : option.name;
           return (
             <option key={optionValue} value={optionValue}>{optionLabel}</option>
@@ -40,17 +45,56 @@ function FilterSelect({ value, onChange, options, allLabel }) {
 }
 
 export default function ManageInventory({ basePath = "/admin/inventory", title = "Inventory" }) {
-  const [products, setProducts] = useState(() =>
-    basePath.startsWith("/vendor") ? getVendorProducts(demoVendorName) : getProducts()
-  );
+  const isVendor = basePath.startsWith("/vendor");
+  const availabilityPath = isVendor ? "/vendor/availability" : "/admin/availability";
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [city, setCity] = useState("");
   const [stockFilter, setStockFilter] = useState("");
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [savingProductId, setSavingProductId] = useState("");
+
+  const loadInventory = async () => {
+    const [productData, categoryData] = await Promise.all([
+      productsApi.listMine(),
+      categoriesApi.list(),
+    ]);
+    setProducts(productData.products.map(mapProduct));
+    setCategories(categoryData.categories);
+  };
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([productsApi.listMine(), categoriesApi.list()])
+      .then(([productData, categoryData]) => {
+        if (active) {
+          setProducts(productData.products.map(mapProduct));
+          setCategories(categoryData.categories);
+        }
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(
+            requestError.response?.data?.message ||
+              "Unable to load inventory. Please try again.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     return products.filter((p) => {
-      const status = getStockStatus(p.stock).label;
+      const status = getStockStatus(p.stock, p.isActive).label;
       return (
         p.name.toLowerCase().includes(search.toLowerCase()) &&
         (!category || p.categoryId === category) &&
@@ -60,10 +104,23 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
     });
   }, [products, search, category, city, stockFilter]);
 
-  const handleDelete = (id) => {
-    setProducts(deleteProduct(id));
+  const handleDelete = async (id) => {
+    setError("");
+    setSavingProductId(id);
+    try {
+      await productsApi.archive(id);
+      await loadInventory();
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+          "Unable to archive this product.",
+      );
+    } finally {
+      setSavingProductId("");
+    }
   };
 
+  const cityOptions = [...new Set(products.map((product) => product.city))];
   const columns = [
     {
       key: "name",
@@ -113,7 +170,7 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
       header: "Status",
       width: "130px",
       render: (product) => {
-        const status = getStockStatus(product.stock);
+        const status = getStockStatus(product.stock, product.isActive);
         return (
           <span className={`inline-flex rounded-full px-2 py-[1.5px] text-[11px] font-normal ${status.className}`}>
             {status.label}
@@ -141,6 +198,7 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
           <button
             type="button"
             onClick={() => handleDelete(product.id)}
+            disabled={savingProductId === product.id}
             aria-label={`Delete ${product.name}`}
             title={`Delete ${product.name}`}
             className="flex h-7 w-7 items-center justify-center rounded-md text-[#ba1a1a] hover:bg-[#ffedea]"
@@ -160,6 +218,11 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
           ({products.length})
         </span>
       </div>
+      {error && (
+        <p role="alert" className="rounded-lg border border-[#f1c7c2] bg-[#fff4f2] px-4 py-3 text-sm text-[#8b2822]">
+          {error}
+        </p>
+      )}
       <div className="flex items-center justify-between gap-4 rounded-xl border border-[#e8e6e0] bg-white p-4">
         <div className="flex flex-wrap items-center gap-1.5">
           <label className="relative">
@@ -173,25 +236,33 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
             />
           </label>
           <FilterSelect value={category} onChange={setCategory} options={categories} allLabel="All categories" />
-          <FilterSelect value={city} onChange={setCity} options={cities} allLabel="All cities" />
-          <FilterSelect value={stockFilter} onChange={setStockFilter} options={["In stock", "Low stock", "Out of stock"]} allLabel="All stock" />
+          <FilterSelect value={city} onChange={setCity} options={cityOptions} allLabel="All cities" />
+          <FilterSelect value={stockFilter} onChange={setStockFilter} options={["In stock", "Low stock", "Out of stock", "Inactive"]} allLabel="All stock" />
         </div>
 
-        <Link
-          to={`${basePath}/new`}
-          className="inline-flex items-center gap-1 rounded-lg bg-[#526b45] px-3 py-2 text-[12px] font-medium text-white hover:bg-[#465b3b]"
-        >
-          <Plus size={16} />
-          Add product
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            to={availabilityPath}
+            className="inline-flex items-center rounded-lg border border-[#e8e6e0] px-3 py-2 text-[12px] font-medium text-[#414b32] hover:bg-[#f8f7f4]"
+          >
+            Manage availability
+          </Link>
+          <Link
+            to={`${basePath}/new`}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#526b45] px-3 py-2 text-[12px] font-medium text-white hover:bg-[#465b3b]"
+          >
+            <Plus size={16} />
+            Add product
+          </Link>
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-[#e8e6e0] bg-white">
         <AdminTable
           columns={columns}
-          data={filtered}
+          data={isLoading ? [] : filtered}
           getRowKey={(product) => product.id}
-          emptyMessage="No products match these filters."
+          emptyMessage={isLoading ? "Loading inventory…" : "No products match these filters."}
         />
       </div>
     </div>

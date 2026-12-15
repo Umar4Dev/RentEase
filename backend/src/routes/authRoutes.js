@@ -6,9 +6,7 @@ import {
   logout,
   refresh,
   register,
-  resendVerification,
   resetPassword,
-  verifyEmail,
 } from "../controllers/authController.js";
 import { protect } from "../middleware/auth.js";
 
@@ -19,8 +17,11 @@ const router = express.Router();
  * /api/auth/register:
  *   post:
  *     summary: Register a customer account
- *     tags: [Auth]
- *     description: New registrations always receive the user role. The access token is null until the email is verified.
+ *     tags:
+ *       - Auth
+ *     description: >
+ *       New registrations receive the user role.
+ *       A successful registration creates the account; the user signs in separately.
  *     requestBody:
  *       required: true
  *       content:
@@ -29,11 +30,11 @@ const router = express.Router();
  *             $ref: '#/components/schemas/RegisterInput'
  *     responses:
  *       201:
- *         description: Customer account created
+ *         description: Customer account created; login is a separate step
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/AuthResponse'
+ *               $ref: '#/components/schemas/RegistrationResponse'
  *       400:
  *         $ref: '#/components/responses/BadRequest'
  *       409:
@@ -119,54 +120,6 @@ router.post("/logout", logout);
  *         $ref: '#/components/responses/Forbidden'
  */
 router.post("/refresh", refresh);
-
-/**
- * @swagger
- * /api/auth/verify-email:
- *   post:
- *     summary: Verify an email address
- *     tags: [Auth]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: '#/components/schemas/VerificationTokenInput'
- *     responses:
- *       200:
- *         description: Email verified
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/MessageResponse'
- *       400:
- *         $ref: '#/components/responses/BadRequest'
- */
-router.post("/verify-email", verifyEmail);
-
-/**
- * @swagger
- * /api/auth/resend-verification:
- *   post:
- *     summary: Resend an email verification link
- *     tags: [Auth]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: '#/components/schemas/EmailInput'
- *     responses:
- *       200:
- *         description: Generic response to prevent account enumeration
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/MessageResponse'
- *       400:
- *         $ref: '#/components/responses/BadRequest'
- */
-router.post("/resend-verification", resendVerification);
 
 /**
  * @swagger

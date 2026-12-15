@@ -13,6 +13,7 @@ import DeliverySchedules from "../pages/operations/DeliverySchedules";
 import MaintenanceRequests from "../pages/operations/MaintenanceRequests";
 import ProductAvailability from "../pages/operations/ProductAvailability";
 import ReturnsAndDamages from "../pages/operations/ReturnsAndDamages";
+import ManageVendorApplications from "../pages/admin/vendor-applications/ManageVendorApplications";
 
 export default function AdminRoutes() {
   return (
@@ -20,6 +21,7 @@ export default function AdminRoutes() {
       <Route element={<DashboardLayout role="admin" />}>
         <Route index element={<AdminDashboard />} />                      {/* /admin                    */}
         <Route path="users" element={<ManageUsers />} />                  {/* /admin/users              */}
+        <Route path="vendor-applications" element={<ManageVendorApplications />} />
         <Route path="inventory" element={<ManageInventory />} />          {/* /admin/inventory          */}
         <Route path="inventory/new" element={<ProductForm />} />          {/* /admin/inventory/new      */}
         <Route path="inventory/:productId/edit" element={<ProductForm />} /> {/* /admin/inventory/:id/edit */}

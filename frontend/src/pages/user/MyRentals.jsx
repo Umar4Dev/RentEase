@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Package, Calendar, MapPin, Clock } from "lucide-react";
-// import { useCallback, useEffect } from "react";
-// import api from "../../api/axios";
+import { Package, Calendar, MapPin, Clock, RefreshCw } from "lucide-react";
+import { rentalsApi } from "../../api/modules/rentals";
+import { useAuth } from "../../context/AuthContext";
 
 const statusConfig = {
   pending: { bg: "bg-yellow-50", text: "text-yellow-700", border: "border-yellow-200", label: "Pending" },
@@ -13,92 +13,72 @@ const statusConfig = {
 };
 
 export default function MyRentals() {
-  // Mock data for testing
-  const [rentals] = useState([
-    {
-      _id: "1",
-      status: "active",
-      createdAt: "2024-01-15T10:30:00Z",
-      deliveryDate: "2024-01-20T00:00:00Z",
-      endDate: "2024-07-20T00:00:00Z",
-      items: [
-        {
-          product: { name: "3-Seater Premium Linen Sofa", image: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&q=80" },
-          quantity: 1,
-          tenureMonths: 6,
-          monthlyRent: 1999,
-        },
-        {
-          product: { name: "Wooden Study Table", image: "https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=800&q=80" },
-          quantity: 1,
-          tenureMonths: 6,
-          monthlyRent: 699,
-        },
-      ],
-      deliveryAddress: { line1: "123 MG Road", city: "Mumbai", state: "Maharashtra" },
-      totalMonthlyRent: 2698,
-      totalDeposit: 5200,
-    },
-    {
-      _id: "2",
-      status: "pending",
-      createdAt: "2024-02-05T14:20:00Z",
-      deliveryDate: "2024-02-10T00:00:00Z",
-      items: [
-        {
-          product: { name: "260L Frost-Free Double Door Fridge", image: "https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?w=800&q=80" },
-          quantity: 1,
-          tenureMonths: 12,
-          monthlyRent: 1099,
-        },
-      ],
-      deliveryAddress: { line1: "45 Park Street", city: "Pune", state: "Maharashtra" },
-      totalMonthlyRent: 1099,
-      totalDeposit: 2100,
-    },
-    {
-      _id: "3",
-      status: "returned",
-      createdAt: "2023-10-10T09:00:00Z",
-      deliveryDate: "2023-10-15T00:00:00Z",
-      endDate: "2024-01-15T00:00:00Z",
-      items: [
-        {
-          product: { name: "43-inch 4K Smart LED TV", image: "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?w=800&q=80" },
-          quantity: 1,
-          tenureMonths: 3,
-          monthlyRent: 999,
-        },
-      ],
-      deliveryAddress: { line1: "78 MG Road", city: "Bangalore", state: "Karnataka" },
-      totalMonthlyRent: 999,
-      totalDeposit: 1900,
-    },
-  ]);
-
-  const [loading] = useState(false);
+  const { user } = useAuth();
+  const [rentals, setRentals] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [actionId, setActionId] = useState("");
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Real API calls (uncomment when backend is ready)
-  // const load = useCallback(async () => {
-  //   const { data } = await api.get("/rentals/my");
-  //   setRentals(data.rentals);
-  //   setLoading(false);
-  // }, []);
+  const loadRentals = async () => {
+    const data = await rentalsApi.listMine();
+    setRentals(data.rentals);
+  };
 
-  // useEffect(() => {
-  //   load().catch(() => setLoading(false));
-  // }, [load]);
+  const refreshRentals = async () => {
+    setMessage("");
+    setIsRefreshing(true);
+    try {
+      await loadRentals();
+    } catch (requestError) {
+      setMessage(
+        requestError.response?.data?.message ||
+          "Unable to refresh your rentals. Please try again.",
+      );
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
-  // const act = async (request) => {
-  //   setMessage("");
-  //   try {
-  //     await request();
-  //     await load();
-  //   } catch (err) {
-  //     setMessage(err.response?.data?.message || "Something went wrong");
-  //   }
-  // };
+  useEffect(() => {
+    let active = true;
+    rentalsApi
+      .listMine()
+      .then((data) => {
+        if (active) setRentals(data.rentals);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setMessage(
+            requestError.response?.data?.message ||
+              "Unable to load your rentals. Please try again.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const cancelRental = async (rentalId) => {
+    setMessage("");
+    setActionId(rentalId);
+    try {
+      await rentalsApi.cancel(rentalId);
+      await loadRentals();
+    } catch (requestError) {
+      setMessage(
+        requestError.response?.data?.message ||
+          "Unable to cancel this rental. Please try again.",
+      );
+    } finally {
+      setActionId("");
+    }
+  };
 
   if (loading) {
     return (
@@ -113,9 +93,20 @@ export default function MyRentals() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-ink">My Rentals</h1>
-        <p className="mt-2 text-muted">View and manage your active and past rental orders</p>
+      <div className="mb-8 flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-ink">My Rentals</h1>
+          <p className="mt-2 text-muted">View and manage your active and past rental orders</p>
+        </div>
+        <button
+          type="button"
+          onClick={refreshRentals}
+          disabled={isRefreshing}
+          className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm font-medium text-ink transition hover:border-primary disabled:cursor-wait disabled:opacity-60"
+        >
+          <RefreshCw size={15} className={isRefreshing ? "animate-spin" : ""} />
+          {isRefreshing ? "Refreshing…" : "Refresh status"}
+        </button>
       </div>
 
       {message && (
@@ -127,8 +118,14 @@ export default function MyRentals() {
       {rentals.length === 0 ? (
         <div className="rounded-xl border border-line bg-white p-12 text-center">
           <Package size={48} className="mx-auto mb-4 text-muted" />
-          <h2 className="mb-2 text-xl font-semibold text-ink">No rentals yet</h2>
-          <p className="mb-6 text-muted">Start renting furniture and appliances today</p>
+          <h2 className="mb-2 text-xl font-semibold text-ink">No rentals found for this account</h2>
+          <p className="mb-2 text-muted">
+            No rental orders were found for {user?.email || "this account"}.
+          </p>
+          <p className="mb-6 text-sm text-muted">
+            Orders only appear under the customer account used at checkout.
+            If Admin just updated a status, use Refresh status above.
+          </p>
           <Link
             to="/shop"
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 font-semibold text-white transition-all hover:bg-primary-hover"
@@ -140,7 +137,7 @@ export default function MyRentals() {
       ) : (
         <div className="space-y-6">
           {rentals.map((rental) => {
-            const config = statusConfig[rental.status];
+            const config = statusConfig[rental.status] || statusConfig.pending;
             return (
               <div key={rental._id} className="overflow-hidden rounded-xl border border-line bg-white">
                 {/* Header */}
@@ -171,7 +168,7 @@ export default function MyRentals() {
                     <div key={idx} className="flex gap-4">
                       <div className="size-20 shrink-0 overflow-hidden rounded-lg bg-sage/10">
                         <img
-                          src={item.product?.image}
+                          src={item.product?.images?.[0]}
                           alt={item.product?.name}
                           className="size-full object-cover"
                         />
@@ -182,7 +179,7 @@ export default function MyRentals() {
                           Quantity: {item.quantity} · Tenure: {item.tenureMonths} months
                         </p>
                         <p className="mt-1 text-sm font-medium text-primary">
-                          ₹{item.monthlyRent.toLocaleString()}/month
+                          ₹{item.monthlyRent.toLocaleString("en-IN")}/month
                         </p>
                       </div>
                     </div>
@@ -242,19 +239,20 @@ export default function MyRentals() {
                     <div className="flex gap-2">
                       {rental.status === "pending" && (
                         <button
-                          onClick={() => setMessage("Cancel feature will be enabled soon")}
+                          onClick={() => cancelRental(rental._id)}
+                          disabled={actionId === rental._id}
                           className="rounded-lg border-2 border-red-200 px-4 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
                         >
-                          Cancel Order
+                          {actionId === rental._id ? "Cancelling…" : "Cancel Order"}
                         </button>
                       )}
                       {["active", "extended"].includes(rental.status) && (
-                        <button
-                          onClick={() => setMessage("Extend feature will be enabled soon")}
+                        <Link
+                          to={`/my-rentals/${rental._id}`}
                           className="rounded-lg border-2 border-line px-4 py-2 text-sm font-medium text-ink transition-all hover:border-primary hover:text-primary"
                         >
                           Extend Rental
-                        </button>
+                        </Link>
                       )}
                     </div>
                   </div>

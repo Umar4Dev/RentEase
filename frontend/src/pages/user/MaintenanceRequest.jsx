@@ -1,50 +1,101 @@
-import { useState } from "react";
-import { Wrench, Clock, CheckCircle, XCircle } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Wrench, Clock, CheckCircle } from "lucide-react";
+import { maintenanceApi } from "../../api/modules/maintenance";
+import { rentalsApi } from "../../api/modules/rentals";
 
 const statusConfig = {
-  pending: { bg: "bg-yellow-50", text: "text-yellow-700", border: "border-yellow-200", label: "Pending", icon: Clock },
+  open: { bg: "bg-yellow-50", text: "text-yellow-700", border: "border-yellow-200", label: "Open", icon: Clock },
   "in-progress": { bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-200", label: "In Progress", icon: Wrench },
-  completed: { bg: "bg-green-50", text: "text-green-700", border: "border-green-200", label: "Completed", icon: CheckCircle },
-  rejected: { bg: "bg-red-50", text: "text-red-700", border: "border-red-200", label: "Rejected", icon: XCircle },
+  resolved: { bg: "bg-green-50", text: "text-green-700", border: "border-green-200", label: "Resolved", icon: CheckCircle },
 };
+
+const initialForm = { rental: "", product: "", issue: "" };
 
 export default function MaintenanceRequest() {
   const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState({
-    rental: "",
-    issue: "",
-    description: "",
-    priority: "medium",
-  });
+  const [formData, setFormData] = useState(initialForm);
+  const [rentals, setRentals] = useState([]);
+  const [requests, setRequests] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-  // Mock existing requests
-  const [requests] = useState([
-    {
-      _id: "1",
-      status: "in-progress",
-      createdAt: "2024-02-01T10:00:00Z",
-      rental: { items: [{ product: { name: "3-Seater Premium Linen Sofa" } }] },
-      issue: "Damaged leg",
-      description: "The front right leg is slightly broken and needs replacement",
-      priority: "high",
-    },
-    {
-      _id: "2",
-      status: "completed",
-      createdAt: "2024-01-15T14:30:00Z",
-      rental: { items: [{ product: { name: "260L Frost-Free Double Door Fridge" } }] },
-      issue: "Cooling issue",
-      description: "Fridge not cooling properly",
-      priority: "high",
-    },
-  ]);
+  const loadData = useCallback(async () => {
+    const [rentalData, requestData] = await Promise.all([
+      rentalsApi.listMine(),
+      maintenanceApi.listMine(),
+    ]);
+    setRentals(rentalData.rentals);
+    setRequests(requestData.requests);
+  }, []);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    // TODO: Submit to API
-    alert("Maintenance request submitted! (Mock - API integration pending)");
-    setShowForm(false);
-    setFormData({ rental: "", issue: "", description: "", priority: "medium" });
+  useEffect(() => {
+    let active = true;
+    Promise.all([rentalsApi.listMine(), maintenanceApi.listMine()])
+      .then(([rentalData, requestData]) => {
+        if (active) {
+          setRentals(rentalData.rentals);
+          setRequests(requestData.requests);
+        }
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(
+            requestError.response?.data?.message ||
+              "Unable to load maintenance requests.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const activeRentals = rentals.filter((rental) =>
+    ["active", "extended"].includes(rental.status),
+  );
+  const selectedRental = activeRentals.find(
+    (rental) => rental._id === formData.rental,
+  );
+  const rentalProducts =
+    selectedRental?.items.filter((item) => item.product) ?? [];
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+    setIsSubmitting(true);
+
+    try {
+      await maintenanceApi.create({
+        rental: formData.rental,
+        product: formData.product,
+        issue: formData.issue,
+      });
+      setFormData(initialForm);
+      setShowForm(false);
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+          "Unable to submit the maintenance request.",
+      );
+      setIsSubmitting(false);
+      return;
+    }
+
+    try {
+      await loadData();
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+          "Request submitted, but unable to refresh the request list.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -55,133 +106,139 @@ export default function MaintenanceRequest() {
           <p className="mt-2 text-muted">Report issues with your rented items</p>
         </div>
         <button
-          onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 rounded-lg bg-primary px-6 py-3 font-semibold text-white transition-all hover:bg-primary-hover"
+          onClick={() => setShowForm((open) => !open)}
+          disabled={activeRentals.length === 0}
+          className="flex items-center gap-2 rounded-lg bg-primary px-6 py-3 font-semibold text-white transition-all hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Wrench size={18} />
           {showForm ? "Cancel" : "New Request"}
         </button>
       </div>
 
-      {/* New Request Form */}
+      {!isLoading && activeRentals.length === 0 && (
+        <p className="mb-6 text-sm text-muted">
+          You can submit a maintenance request once you have an active rental.
+        </p>
+      )}
+
+      {error && (
+        <p role="alert" className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
       {showForm && (
         <div className="mb-8 rounded-xl border border-line bg-white p-6">
           <h2 className="mb-4 text-lg font-semibold text-ink">Submit Maintenance Request</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="mb-2 block text-sm font-medium text-ink">Select Rental</label>
+            <label className="block text-sm font-medium text-ink">
+              Select rental
               <select
                 required
                 value={formData.rental}
-                onChange={(e) => setFormData({ ...formData, rental: e.target.value })}
-                className="w-full rounded-lg border border-line px-4 py-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                onChange={(event) => {
+                  const rental = activeRentals.find(
+                    (item) => item._id === event.target.value,
+                  );
+                  const firstProduct = rental?.items.find((item) => item.product);
+                  setFormData({
+                    ...formData,
+                    rental: event.target.value,
+                    product: firstProduct?.product?._id ?? "",
+                  });
+                }}
+                className="mt-2 w-full rounded-lg border border-line px-4 py-3 text-sm text-ink"
               >
-                <option value="">Choose a rental item</option>
-                <option value="1">3-Seater Premium Linen Sofa</option>
-                <option value="2">260L Frost-Free Double Door Fridge</option>
-                <option value="3">Sheesham Queen Size Bed</option>
+                <option value="">Choose an active rental</option>
+                {activeRentals.map((rental) => (
+                  <option key={rental._id} value={rental._id}>
+                    Rental #{rental._id}
+                  </option>
+                ))}
               </select>
-            </div>
+            </label>
 
-            <div>
-              <label className="mb-2 block text-sm font-medium text-ink">Issue Type</label>
-              <input
-                type="text"
-                required
-                placeholder="e.g., Damaged part, Not working, Cleaning needed"
-                value={formData.issue}
-                onChange={(e) => setFormData({ ...formData, issue: e.target.value })}
-                className="w-full rounded-lg border border-line px-4 py-3 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-              />
-            </div>
+            {rentalProducts.length > 1 && (
+              <label className="block text-sm font-medium text-ink">
+                Product
+                <select
+                  required
+                  value={formData.product}
+                  onChange={(event) =>
+                    setFormData({ ...formData, product: event.target.value })
+                  }
+                  className="mt-2 w-full rounded-lg border border-line px-4 py-3 text-sm text-ink"
+                >
+                  {rentalProducts.map((item) => (
+                    <option key={item.product._id} value={item.product._id}>
+                      {item.product.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
 
-            <div>
-              <label className="mb-2 block text-sm font-medium text-ink">Description</label>
+            {rentalProducts.length === 1 && (
+              <p className="text-sm text-muted">
+                Product: {rentalProducts[0].product.name}
+              </p>
+            )}
+
+            <label className="block text-sm font-medium text-ink">
+              Describe the issue
               <textarea
                 required
+                maxLength={1000}
                 rows={4}
-                placeholder="Describe the issue in detail..."
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                className="w-full rounded-lg border border-line px-4 py-3 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                value={formData.issue}
+                onChange={(event) =>
+                  setFormData({ ...formData, issue: event.target.value })
+                }
+                placeholder="Describe the issue with the selected item."
+                className="mt-2 w-full rounded-lg border border-line px-4 py-3 text-sm text-ink"
               />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium text-ink">Priority</label>
-              <div className="flex gap-3">
-                {["low", "medium", "high"].map((priority) => (
-                  <label key={priority} className="flex flex-1 cursor-pointer items-center gap-2 rounded-lg border border-line p-3 transition-all hover:border-primary">
-                    <input
-                      type="radio"
-                      name="priority"
-                      value={priority}
-                      checked={formData.priority === priority}
-                      onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-                      className="size-4 cursor-pointer text-primary focus:ring-2 focus:ring-primary/20"
-                    />
-                    <span className="text-sm font-medium capitalize text-ink">{priority}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
+            </label>
 
             <button
               type="submit"
-              className="w-full rounded-lg bg-primary py-3 font-semibold text-white transition-all hover:bg-primary-hover"
+              disabled={isSubmitting || !formData.product}
+              className="w-full rounded-lg bg-primary py-3 font-semibold text-white transition-all hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Submit Request
+              {isSubmitting ? "Submitting…" : "Submit Request"}
             </button>
           </form>
         </div>
       )}
 
-      {/* Existing Requests */}
       <div className="space-y-6">
         <h2 className="text-xl font-semibold text-ink">Your Requests</h2>
-        {requests.length === 0 ? (
+        {isLoading ? (
+          <p role="status" className="text-sm text-muted">Loading requests…</p>
+        ) : requests.length === 0 ? (
           <div className="rounded-xl border border-line bg-white p-12 text-center">
             <Wrench size={48} className="mx-auto mb-4 text-muted" />
             <p className="text-muted">No maintenance requests yet</p>
           </div>
         ) : (
-          requests.map((req) => {
-            const config = statusConfig[req.status];
+          requests.map((request) => {
+            const config = statusConfig[request.status] || statusConfig.open;
             const Icon = config.icon;
             return (
-              <div key={req._id} className="overflow-hidden rounded-xl border border-line bg-white">
+              <article key={request._id} className="overflow-hidden rounded-xl border border-line bg-white">
                 <div className="flex items-center justify-between border-b border-line bg-sage/5 px-6 py-4">
                   <div>
-                    <p className="font-semibold text-ink">{req.issue}</p>
+                    <p className="font-semibold text-ink">{request.issue}</p>
                     <p className="text-sm text-muted">
-                      {req.rental.items[0].product.name} · Submitted on{" "}
-                      {new Date(req.createdAt).toLocaleDateString("en-IN")}
+                      {request.product?.name || "Rental item"} · Submitted{" "}
+                      {new Date(request.createdAt).toLocaleDateString("en-IN")}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${config.bg} ${config.text} ${config.border}`}
-                    >
-                      <Icon size={14} />
-                      {config.label}
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                        req.priority === "high"
-                          ? "bg-red-100 text-red-700"
-                          : req.priority === "medium"
-                          ? "bg-yellow-100 text-yellow-700"
-                          : "bg-gray-100 text-gray-700"
-                      }`}
-                    >
-                      {req.priority}
-                    </span>
-                  </div>
+                  <span className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${config.bg} ${config.text} ${config.border}`}>
+                    <Icon size={14} />
+                    {config.label}
+                  </span>
                 </div>
-                <div className="p-6">
-                  <p className="text-sm text-muted">{req.description}</p>
-                </div>
-              </div>
+              </article>
             );
           })
         )}

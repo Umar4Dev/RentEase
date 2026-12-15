@@ -47,16 +47,28 @@ function CheckboxOption({ label, checked, onChange }) {
   );
 }
 
-export default function FilterSidebar({ filters, setFilters, onReset, className = "" }) {
-  const toggleCategory = (slug) =>
+export default function FilterSidebar({
+  filters,
+  setFilters,
+  onReset,
+  categories = [],
+  cities = filterOptions.cities,
+  hasUrlCategory = false,
+  className = "",
+}) {
+  const toggleCategory = (category) =>
     setFilters((f) => ({
       ...f,
-      categories: f.categories.includes(slug)
-        ? f.categories.filter((c) => c !== slug)
-        : [...f.categories, slug],
+      categories: f.categories.includes(category._id)
+        ? f.categories.filter((id) => id !== category._id)
+        : [...f.categories, category._id],
     }));
 
-  const hasActiveFilters = filters.city || filters.categories.length > 0 || filters.price;
+  const hasActiveFilters =
+    filters.city ||
+    filters.categories.length > 0 ||
+    filters.price ||
+    hasUrlCategory;
 
   return (
     <aside className={`sticky top-20 rounded-xl border border-line bg-white p-4 ${className}`}>
@@ -82,7 +94,7 @@ export default function FilterSidebar({ filters, setFilters, onReset, className 
             <span className="text-xs font-semibold uppercase tracking-wider text-ink">Location</span>
           </div>
           <div className="space-y-0.5">
-            {filterOptions.cities.map((c) => (
+            {cities.map((c) => (
               <RadioOption
                 key={c}
                 name="city"
@@ -101,12 +113,12 @@ export default function FilterSidebar({ filters, setFilters, onReset, className 
             <span className="text-xs font-semibold uppercase tracking-wider text-ink">Category</span>
           </div>
           <div className="space-y-0.5">
-            {[...filterOptions.furniture, ...filterOptions.appliances].map((o) => (
+            {categories.map((category) => (
               <CheckboxOption
-                key={o.slug}
-                label={o.label}
-                checked={filters.categories.includes(o.slug)}
-                onChange={() => toggleCategory(o.slug)}
+                key={category._id}
+                label={category.name}
+                checked={filters.categories.includes(category._id)}
+                onChange={() => toggleCategory(category)}
               />
             ))}
           </div>

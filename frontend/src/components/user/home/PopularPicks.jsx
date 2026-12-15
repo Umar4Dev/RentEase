@@ -2,11 +2,10 @@ import { Link } from "react-router-dom";
 import { useState } from "react";
 import Reveal from "../../../components/common/Reveal";
 import ShopProductCard from "../../../components/user/shop/ShopProductCard";
-import { popularProducts } from "../../../data/products";
 
-export default function PopularPicks() {
+export default function PopularPicks({ products, isLoading, error }) {
   const [showAll, setShowAll] = useState(false);
-  const displayedProducts = showAll ? popularProducts : popularProducts.slice(0, 9);
+  const displayedProducts = showAll ? products : products.slice(0, 6);
 
   return (
     <section className="flex flex-col gap-8 md:gap-10">
@@ -14,32 +13,40 @@ export default function PopularPicks() {
       <div className="text-center">
         <Reveal>
           <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-accent/10 px-4 py-2">
-            <span className="text-sm font-semibold text-accent">Popular Products</span>
+            <span className="text-sm font-semibold text-accent">Rental Catalog</span>
           </div>
         </Reveal>
         <Reveal delay={80}>
           <h2 className="font-display text-4xl font-bold text-ink md:text-5xl">
-            Trending rentals
+            Explore rentals
           </h2>
         </Reveal>
         <Reveal delay={160}>
           <p className="mt-4 text-lg text-muted">
-            Most loved items by our customers this month
+            Browse products listed in the RentEase catalog
           </p>
         </Reveal>
       </div>
 
       {/* Products Grid - 3 columns centered */}
-      <div className="mx-auto grid w-full max-w-5xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {displayedProducts.map((p, i) => (
-          <Reveal key={p.id} delay={240 + i * 60}>
-            <ShopProductCard product={p} />
-          </Reveal>
-        ))}
-      </div>
+      {error ? (
+        <p role="alert" className="text-center text-sm text-red-700">{error}</p>
+      ) : isLoading ? (
+        <p role="status" className="text-center text-sm text-muted">Loading products…</p>
+      ) : displayedProducts.length ? (
+        <div className="mx-auto grid w-full max-w-5xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {displayedProducts.map((product, index) => (
+            <Reveal key={product.id} delay={240 + index * 60}>
+              <ShopProductCard product={product} />
+            </Reveal>
+          ))}
+        </div>
+      ) : (
+        <p className="text-center text-sm text-muted">No products available yet.</p>
+      )}
 
       {/* See More Button */}
-      {!showAll && popularProducts.length > 9 && (
+      {!showAll && products.length > 6 && (
         <Reveal delay={800}>
           <div className="text-center">
             <button

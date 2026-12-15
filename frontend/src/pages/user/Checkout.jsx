@@ -1,19 +1,14 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Calendar, MapPin, Package } from "lucide-react";
-// import api from "../../api/axios";
-// import { useCart } from "../../context/CartContext";
+import { rentalsApi } from "../../api/modules/rentals";
+import { useAuth } from "../../context/AuthContext";
+import { useCart } from "../../context/CartContext";
+import { requestLogin } from "../../utils/authPrompt";
 
 export default function Checkout() {
-  // Mock data for testing
-  const items = [
-    { name: "3-Seater Premium Linen Sofa", quantity: 1, tenureMonths: 6, monthlyRent: 1999 },
-    { name: "260L Frost-Free Double Door Fridge", quantity: 1, tenureMonths: 12, monthlyRent: 1099 },
-  ];
-  const totalRent = 3098;
-  const totalDeposit = 5900;
-  
-  // const { items, clearCart, totalRent, totalDeposit } = useCart();
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const { items, clearCart, totalRent, totalDeposit } = useCart();
   const navigate = useNavigate();
   const [deliveryDate, setDeliveryDate] = useState("");
   const [address, setAddress] = useState({
@@ -24,6 +19,9 @@ export default function Checkout() {
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const isCustomer = Boolean(
+    user && (user.roles || [user.role]).includes("user"),
+  );
 
   const today = new Date().toISOString().split("T")[0];
 
@@ -33,32 +31,33 @@ export default function Checkout() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    if (!user || !(user.roles || [user.role]).includes("user")) {
+      setError("Sign in with a customer account before placing a rental.");
+      return;
+    }
+
     setLoading(true);
-    
-    // Mock success - replace with actual API call
-    setTimeout(() => {
-      // clearCart();
-      navigate("/order-confirmed");
-    }, 1000);
-    
-    // Real API call (uncomment when backend is ready)
-    // try {
-    //   await api.post("/rentals", {
-    //     items: items.map((i) => ({
-    //       product: i.product,
-    //       quantity: i.quantity,
-    //       tenureMonths: i.tenureMonths,
-    //     })),
-    //     deliveryDate,
-    //     deliveryAddress: address,
-    //   });
-    //   clearCart();
-    //   navigate("/order-confirmed");
-    // } catch (err) {
-    //   setError(err.response?.data?.message || "Could not place the order");
-    // } finally {
-    //   setLoading(false);
-    // }
+
+    try {
+      const data = await rentalsApi.create({
+        items: items.map(({ product, quantity, tenureMonths }) => ({
+          product,
+          quantity,
+          tenureMonths,
+        })),
+        deliveryDate,
+        deliveryAddress: address,
+      });
+      clearCart();
+      navigate("/order-confirmed", { state: { rental: data.rental } });
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+          "Could not place the rental. Please try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (items.length === 0) {
@@ -68,6 +67,40 @@ export default function Checkout() {
         <p className="text-lg text-muted">Your cart is empty.</p>
         <Link to="/shop" className="mt-4 inline-block text-primary hover:underline">
           Browse Products
+        </Link>
+      </div>
+    );
+  }
+
+  if (isAuthLoading) {
+    return (
+      <p role="status" className="py-16 text-center text-sm text-muted">
+        Checking your sign-in…
+      </p>
+    );
+  }
+
+  if (!isCustomer) {
+    return (
+      <div className="mx-auto max-w-md py-16 text-center">
+        <Package size={48} className="mx-auto mb-4 text-muted" />
+        <h1 className="text-2xl font-semibold text-ink">Sign in to continue</h1>
+        <p className="mt-2 text-sm text-muted">
+          Rental requests and delivery details are available only to signed-in
+          customer accounts. Your cart will stay in this browser.
+        </p>
+        <button
+          type="button"
+          onClick={() => requestLogin()}
+          className="mt-6 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white hover:bg-primary-hover"
+        >
+          Sign in with a customer account
+        </button>
+        <Link
+          to="/cart"
+          className="mt-4 block text-sm text-primary hover:underline"
+        >
+          Back to cart
         </Link>
       </div>
     );
@@ -152,6 +185,10 @@ export default function Checkout() {
           >
             {loading ? "Placing Order..." : "Place Rental Order"}
           </button>
+          <p role="note" className="text-center text-xs text-muted">
+            Online and recurring monthly payments are not enabled yet. This
+            submits a rental request; no payment is collected here.
+          </p>
         </form>
 
         {/* Order Summary */}

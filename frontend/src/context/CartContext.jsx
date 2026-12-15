@@ -17,15 +17,12 @@ export function CartProvider({ children }) {
 
   const addItem = (item) =>
     setItems((prev) => {
-      const i = prev.findIndex(
-        (x) => x.product === item.product && x.tenureMonths === item.tenureMonths
+      const alreadyAdded = prev.some(
+        (existing) =>
+          existing.product === item.product &&
+          existing.tenureMonths === item.tenureMonths,
       );
-      if (i >= 0) {
-        const copy = [...prev];
-        copy[i] = { ...copy[i], quantity: copy[i].quantity + item.quantity };
-        return copy;
-      }
-      return [...prev, item];
+      return alreadyAdded ? prev : [...prev, item];
     });
 
   const removeItem = (product, tenureMonths) =>
@@ -33,7 +30,10 @@ export function CartProvider({ children }) {
       prev.filter((x) => !(x.product === product && x.tenureMonths === tenureMonths))
     );
 
-  const clearCart = () => setItems([]);
+  const clearCart = () => {
+    localStorage.setItem("cart", JSON.stringify([]));
+    setItems([]);
+  };
 
   const totalRent = items.reduce((s, i) => s + i.monthlyRent * i.quantity, 0);
   const totalDeposit = items.reduce((s, i) => s + i.securityDeposit * i.quantity, 0);
@@ -48,4 +48,5 @@ export function CartProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useCart = () => useContext(CartContext);

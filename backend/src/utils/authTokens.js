@@ -3,7 +3,6 @@ import jwt from "jsonwebtoken";
 
 export const ACCESS_TOKEN_TTL = "15m";
 export const REFRESH_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-export const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 export const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
 export const REFRESH_COOKIE_NAME = "renteaseRefreshToken";
 

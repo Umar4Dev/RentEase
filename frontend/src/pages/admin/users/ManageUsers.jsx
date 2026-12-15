@@ -1,34 +1,134 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search, UserRoundCheck, UserRoundX } from "lucide-react";
 import AdminPageHeader from "../../../components/admin/AdminPageHeader";
 import AdminStatusBadge from "../../../components/admin/AdminStatusBadge";
 import AdminTable from "../../../components/admin/AdminTable";
-import { getAdminUsers, updateAdminUserRole, updateAdminUserStatus } from "../../../data/adminData";
+import { adminUsersApi } from "../../../api/modules/adminUsers";
+import { useAuth } from "../../../context/AuthContext";
+
+const roleLabels = { user: "Customer", vendor: "Vendor", admin: "Admin" };
+const roleValues = { Customer: "user", Vendor: "vendor", Admin: "admin" };
+
+const toAdminUser = (user) => {
+  const mappedUser = { ...user };
+  if (user.role) mappedUser.role = roleLabels[user.role] || "Customer";
+  if (user.status) {
+    mappedUser.status = user.status === "suspended" ? "Suspended" : "Active";
+  }
+  if (user.createdAt) {
+    mappedUser.joined = new Date(user.createdAt).toLocaleDateString("en-IN");
+  }
+  return mappedUser;
+};
 
 export default function ManageUsers() {
-  const [users, setUsers] = useState(getAdminUsers);
+  const { user: currentUser } = useAuth();
+  const [users, setUsers] = useState([]);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [savingUserId, setSavingUserId] = useState("");
+
+  const loadUsers = async () => {
+    const data = await adminUsersApi.list();
+    setUsers(data.users.map(toAdminUser));
+  };
+
+  const retryLoadUsers = async () => {
+    setError("");
+    setIsLoading(true);
+    try {
+      await loadUsers();
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+          "Unable to load users. Please try again.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    adminUsersApi
+      .list()
+      .then((data) => {
+        if (active) setUsers(data.users.map(toAdminUser));
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(
+            requestError.response?.data?.message ||
+              "Unable to load users. Please try again.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredUsers = useMemo(() => {
     const query = search.trim().toLowerCase();
     return users.filter((user) => {
       const matchesSearch =
         !query ||
-        [user.name, user.email, user.phone, user.city, user.id]
-          .some((value) => value.toLowerCase().includes(query));
+        [user.name, user.email, user.phone, user.id]
+          .some((value) => value?.toLowerCase().includes(query));
       return matchesSearch && (!role || user.role === role) && (!status || user.status === status);
     });
   }, [users, search, role, status]);
 
-  const toggleStatus = (user) => {
+  const toggleStatus = async (user) => {
     const nextStatus = user.status === "Active" ? "Suspended" : "Active";
-    setUsers(updateAdminUserStatus(user.id, nextStatus));
+    setError("");
+    setSavingUserId(user.id);
+    try {
+      const data = await adminUsersApi.updateStatus(user.id, {
+        status: nextStatus.toLowerCase(),
+      });
+      setUsers((current) =>
+        current.map((item) =>
+          item.id === user.id ? { ...item, ...toAdminUser(data.user) } : item,
+        ),
+      );
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+          "Unable to update this user's status.",
+      );
+    } finally {
+      setSavingUserId("");
+    }
   };
 
-  const changeRole = (userId, nextRole) => {
-    setUsers(updateAdminUserRole(userId, nextRole));
+  const changeRole = async (userId, nextRole) => {
+    setError("");
+    setSavingUserId(userId);
+    try {
+      const data = await adminUsersApi.updateRoles(userId, {
+        roles: [roleValues[nextRole]],
+      });
+      setUsers((current) =>
+        current.map((item) =>
+          item.id === userId ? { ...item, ...toAdminUser(data.user) } : item,
+        ),
+      );
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+          "Unable to update this user's role.",
+      );
+    } finally {
+      setSavingUserId("");
+    }
   };
 
   const columns = [
@@ -45,7 +145,6 @@ export default function ManageUsers() {
     },
     { key: "id", header: "User ID", width: "100px", cellClassName: "text-[#6b6f65]" },
     { key: "phone", header: "Phone", width: "145px" },
-    { key: "city", header: "City", width: "120px" },
     {
       key: "role",
       header: "Role",
@@ -54,6 +153,7 @@ export default function ManageUsers() {
         <select
           value={user.role}
           onChange={(event) => changeRole(user.id, event.target.value)}
+          disabled={savingUserId === user.id || currentUser?.id === user.id}
           aria-label={`Change role for ${user.name}`}
           className="h-8 rounded-md border border-[#e8e6e0] bg-white px-2 text-[11px] text-[#1f2328]"
         >
@@ -83,6 +183,7 @@ export default function ManageUsers() {
           <button
             type="button"
             onClick={() => toggleStatus(user)}
+            disabled={savingUserId === user.id || currentUser?.id === user.id}
             aria-label={`${actionLabel} ${user.name}`}
             title={`${actionLabel} ${user.name}`}
             className={`flex h-7 w-7 items-center justify-center rounded-md ${
@@ -105,6 +206,15 @@ export default function ManageUsers() {
         description="Review customer and vendor accounts and manage access."
         count={`${users.length} total`}
       />
+
+      {error && (
+        <p role="alert" className="rounded-lg border border-[#f1c7c2] bg-[#fff4f2] px-4 py-3 text-sm text-[#8b2822]">
+          {error}
+          <button type="button" onClick={retryLoadUsers} className="ml-3 font-semibold underline">
+            Retry
+          </button>
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#e8e6e0] bg-white p-3">
         <label className="relative min-w-56 flex-1">
@@ -143,7 +253,7 @@ export default function ManageUsers() {
       <div className="overflow-hidden rounded-xl border border-[#e8e6e0] bg-white">
         <AdminTable
           columns={columns}
-          data={filteredUsers}
+          data={isLoading ? [] : filteredUsers}
           getRowKey={(user) => user.id}
           emptyMessage="No users match these filters."
         />

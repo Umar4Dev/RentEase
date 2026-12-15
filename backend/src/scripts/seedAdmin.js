@@ -1,10 +1,14 @@
-import dotenv from "dotenv";
+import "dotenv/config";
+import dns from "node:dns";
+
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
 import mongoose from "mongoose";
 import connectDB from "../config/db.js";
 import User from "../models/User.js";
 import { getUserRoles } from "../utils/userRoles.js";
 
-dotenv.config();
+
 
 const run = async () => {
   const { ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
@@ -20,7 +24,6 @@ const run = async () => {
     user.roles = [...new Set([...getUserRoles(user), "admin"])];
     user.role = "admin";
     user.status = "active";
-    user.emailVerified = true;
     await user.save();
   } else {
     if (!ADMIN_NAME || !ADMIN_PASSWORD) {
@@ -38,7 +41,6 @@ const run = async () => {
       roles: ["admin"],
       role: "admin",
       status: "active",
-      emailVerified: true,
     });
   }
 

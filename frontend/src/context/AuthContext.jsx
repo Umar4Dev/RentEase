@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import api from "../api/axios";
+import { authApi } from "../api/modules/auth";
 
 const AuthContext = createContext(null);
 
@@ -48,7 +48,7 @@ export function AuthProvider({ children }) {
       }
 
       try {
-        const { data } = await api.get("/auth/me");
+        const data = await authApi.getCurrentUser();
 
         if (active) {
           localStorage.setItem("user", JSON.stringify(data.user));
@@ -93,7 +93,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(
     async (email, password, expectedRole = "user") => {
-      const { data } = await api.post("/auth/login", { email, password });
+      const data = await authApi.login({ email, password });
       if (!hasRole(data.user, expectedRole)) {
         const roleError =
           expectedRole === "user"
@@ -101,11 +101,7 @@ export function AuthProvider({ children }) {
             : `This account does not have ${expectedRole} access`;
         let revokeError;
         try {
-          await api.post(
-            "/auth/logout",
-            {},
-            { headers: { Authorization: `Bearer ${data.token}` } },
-          );
+          await authApi.logout(data.token);
         } catch (error) {
           revokeError = error;
         } finally {
@@ -126,36 +122,26 @@ export function AuthProvider({ children }) {
   );
 
   const register = useCallback(async (form) => {
-    const { data } = await api.post("/auth/register", form);
+    const data = await authApi.register(form);
     clearStoredSession();
     setUser(null);
     return data;
   }, []);
 
-  const resendVerification = useCallback(
-    async (email) => (await api.post("/auth/resend-verification", { email })).data,
-    [],
-  );
-
   const requestPasswordReset = useCallback(
-    async (email) => (await api.post("/auth/forgot-password", { email })).data,
-    [],
-  );
-
-  const verifyEmail = useCallback(
-    async (token) => (await api.post("/auth/verify-email", { token })).data,
+    async (email) => authApi.requestPasswordReset(email),
     [],
   );
 
   const resetPassword = useCallback(async (token, password) => {
-    const { data } = await api.post("/auth/reset-password", { token, password });
+    const data = await authApi.resetPassword(token, password);
     clearStoredSession();
     setUser(null);
     return data;
   }, []);
 
   const logout = useCallback(async () => {
-    await api.post("/auth/logout");
+    await authApi.logout();
     clearStoredSession();
     setUser(null);
   }, []);
@@ -168,9 +154,7 @@ export function AuthProvider({ children }) {
         isMockState: isMockState(),
         login,
         register,
-        resendVerification,
         requestPasswordReset,
-        verifyEmail,
         resetPassword,
         logout,
       }}

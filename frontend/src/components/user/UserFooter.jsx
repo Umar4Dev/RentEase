@@ -61,7 +61,7 @@ export default function UserFooter() {
         <div className="border-t border-muted/30">
           <div className="mx-auto flex max-w-[1280px] items-center justify-between px-6 py-4 text-xs leading-[18px] text-line">
             <span>© 2026 RentEase. All rights reserved.</span>
-            <span>Pay on delivery • Refundable deposits</span>
+            <span>Monthly rentals • Refundable deposits</span>
           </div>
         </div>
       </div>

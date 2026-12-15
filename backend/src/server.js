@@ -19,7 +19,7 @@ dotenv.config();
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use(
   cors({
@@ -28,7 +28,6 @@ app.use(
   }),
 );
 
-app.use(express.json({ limit: "1mb" }));
 app.use("/api/auth", authRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/products", productRoutes);

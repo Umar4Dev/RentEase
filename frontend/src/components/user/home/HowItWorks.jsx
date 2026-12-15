@@ -9,7 +9,7 @@ const steps = [
   {
     number: "02",
     title: "Select Tenure & Checkout",
-    description: "Choose 3, 6, or 12-month plan, pick delivery date and location, complete payment",
+    description: "Choose a rental plan, select delivery details, and submit your rental request",
   },
   {
     number: "03",

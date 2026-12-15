@@ -1,15 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ImagePlus, X } from "lucide-react";
-import { categories, demoVendorName, getProductById, saveProduct } from "../../../data/adminData";
+import { adminUsersApi } from "../../../api/modules/adminUsers";
+import { categoriesApi } from "../../../api/modules/categories";
+import { productsApi } from "../../../api/modules/products";
 
 const MAX_IMAGES = 5;
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const MAX_IMAGE_SIZE = 600 * 1024;
+const MAX_TOTAL_IMAGE_SIZE = 650 * 1024;
 
 const emptyForm = {
   name: "",
   description: "",
   categoryId: "",
+  vendorId: "",
   city: "",
   monthlyRent: "",
   securityDeposit: "",
@@ -38,12 +42,19 @@ function readImageFile(file) {
 }
 
 function getFormValues(product) {
-  if (!product) return emptyForm;
+  if (!product) return { ...emptyForm };
 
   return {
     name: product.name ?? "",
     description: product.description ?? "",
-    categoryId: product.categoryId ?? "",
+    categoryId:
+      typeof product.category === "object"
+        ? product.category?._id ?? ""
+        : product.categoryId ?? product.category ?? "",
+    vendorId:
+      typeof product.vendor === "object"
+        ? product.vendor?._id ?? ""
+        : product.vendor ?? "",
     city: product.city ?? "",
     monthlyRent: String(product.monthlyRent ?? ""),
     securityDeposit: String(product.securityDeposit ?? ""),
@@ -59,15 +70,53 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
   const navigate = useNavigate();
   const isVendor = basePath.startsWith("/vendor");
   const isEditing = Boolean(productId);
-  const loadedProduct = isEditing ? getProductById(productId) : null;
-  const existingProduct = loadedProduct && (!isVendor || loadedProduct.vendor === demoVendorName)
-    ? loadedProduct
-    : null;
   const backLabel = isVendor ? "Back to my products" : "Back to inventory";
-  const [form, setForm] = useState(() => getFormValues(existingProduct));
-  const [error, setError] = useState(
-    isEditing && !existingProduct ? "Product not found." : ""
-  );
+  const [form, setForm] = useState(() => getFormValues(null));
+  const [categories, setCategories] = useState([]);
+  const [vendors, setVendors] = useState([]);
+  const [loadedProduct, setLoadedProduct] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const productRequest = isEditing
+      ? productsApi.getMineById(productId)
+      : Promise.resolve(null);
+    const vendorRequest = !isVendor && !isEditing
+      ? adminUsersApi.list()
+      : Promise.resolve(null);
+
+    Promise.all([categoriesApi.list(), productRequest, vendorRequest])
+      .then(([categoryData, productData, vendorData]) => {
+        if (!active) return;
+        const product = productData?.product ?? null;
+        setCategories(categoryData.categories);
+        setVendors(
+          vendorData?.users.filter((user) =>
+            (user.roles || [user.role]).includes("vendor"),
+          ) ?? [],
+        );
+        setLoadedProduct(product);
+        setForm(getFormValues(product));
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(
+            requestError.response?.data?.message ||
+              "Unable to load product form data.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isEditing, isVendor, productId]);
 
   const updateField = (event) => {
     const { name, value, type, checked } = event.target;
@@ -91,7 +140,19 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
       return;
     }
     if (files.some((file) => file.size > MAX_IMAGE_SIZE)) {
-      setError("Each image must be 5 MB or smaller.");
+      setError("Each image must be 600 KB or smaller.");
+      return;
+    }
+    const existingImageBytes = form.images.reduce((total, image) => {
+      if (!image.startsWith("data:")) return total;
+      const base64Start = image.indexOf(",") + 1;
+      return total + Math.ceil(((image.length - base64Start) * 3) / 4);
+    }, 0);
+    if (
+      existingImageBytes + files.reduce((total, file) => total + file.size, 0) >
+      MAX_TOTAL_IMAGE_SIZE
+    ) {
+      setError("Product images must be 650 KB or smaller in total.");
       return;
     }
 
@@ -114,7 +175,7 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
     }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
 
@@ -132,6 +193,7 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
       name: form.name.trim(),
       description: form.description.trim(),
       categoryId: form.categoryId,
+      vendor: form.vendorId,
       city: form.city.trim(),
       monthlyRent: Number(form.monthlyRent),
       securityDeposit: Number(form.securityDeposit),
@@ -141,24 +203,53 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
       isActive: form.isActive,
     };
 
+    if (!isVendor && !isEditing && !productData.vendor) {
+      setError("Choose a vendor for this product.");
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
-      saveProduct(
-        productData,
-        productId,
-        isVendor ? demoVendorName : undefined
-      );
+      const payload = {
+        name: productData.name,
+        description: productData.description,
+        category: productData.categoryId,
+        city: productData.city,
+        monthlyRent: productData.monthlyRent,
+        securityDeposit: productData.securityDeposit,
+        tenureOptions: productData.tenureOptions,
+        stock: productData.stock,
+        images: productData.images,
+        isActive: productData.isActive,
+        ...(!isVendor && !isEditing ? { vendor: productData.vendor } : {}),
+      };
+      if (isEditing) {
+        await productsApi.update(productId, payload);
+      } else {
+        await productsApi.create(payload);
+      }
       navigate(basePath);
-    } catch (saveError) {
-      setError(saveError.message || "Unable to save product.");
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+          requestError.message ||
+          "Unable to save product.",
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  if (isEditing && !existingProduct) {
+  if (isLoading) {
+    return <p role="status" className="p-6 text-sm text-[#5b5f64]">Loading product form…</p>;
+  }
+
+  if (isEditing && !loadedProduct) {
     return (
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-6">
         <h1 className="text-2xl font-semibold text-[#1f2328]">Product not found</h1>
         <p className="text-sm text-[#5b5f64]">
-          This product is not available in the local demo data.
+          {error || "This product is not available to your account."}
         </p>
         <Link to={basePath} className="text-sm font-medium text-[#526b45] hover:underline">
           {backLabel}
@@ -238,12 +329,33 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
               >
                 <option value="">Select a category</option>
                 {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
+                  <option key={category._id} value={category._id}>
                     {category.name}
                   </option>
                 ))}
               </select>
             </label>
+
+            {!isVendor && !isEditing && (
+              <label className="text-sm font-medium text-[#1f2328]" htmlFor="vendorId">
+                Product vendor
+                <select
+                  id="vendorId"
+                  name="vendorId"
+                  value={form.vendorId}
+                  onChange={updateField}
+                  className={inputClassName}
+                  required
+                >
+                  <option value="">Select an approved vendor</option>
+                  {vendors.map((vendor) => (
+                    <option key={vendor.id} value={vendor.id}>
+                      {vendor.name} ({vendor.email})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
 
             <label className="text-sm font-medium text-[#1f2328]" htmlFor="city">
               Service city
@@ -332,7 +444,7 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
                   Choose images from your device
                 </span>
                 <span className="mt-1 text-xs text-[#77776d]">
-                  PNG, JPG, or WebP · up to 5 MB each · maximum 5 images
+                  PNG, JPG, or WebP · up to 600 KB each · 650 KB total
                 </span>
                 <input
                   id="product-images"
@@ -391,9 +503,18 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
             </Link>
             <button
               type="submit"
+              disabled={
+                isSubmitting ||
+                !categories.length ||
+                (!isVendor && !isEditing && !vendors.length)
+              }
               className="rounded-lg bg-[#526b45] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#465b3b] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isEditing ? "Save changes" : "Create product"}
+              {isSubmitting
+                ? "Saving…"
+                : isEditing
+                  ? "Save changes"
+                  : "Create product"}
             </button>
           </div>
       </form>

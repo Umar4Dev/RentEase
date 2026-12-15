@@ -3,9 +3,15 @@ import { Link } from "react-router-dom";
 import { Eye, EyeOff, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 
-export default function AuthModal({ isOpen, onClose, initialMode = "login" }) {
+export default function AuthModal({
+  isOpen,
+  onClose,
+  onLoginSuccess,
+  initialMode = "login",
+}) {
   const [mode, setMode] = useState(initialMode);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [loginMessage, setLoginMessage] = useState("");
 
   useEffect(() => {
     // Prevent body scroll when modal is open
@@ -23,11 +29,17 @@ export default function AuthModal({ isOpen, onClose, initialMode = "login" }) {
 
   const switchMode = (newMode) => {
     if (mode === newMode) return;
+    if (newMode === "register") setLoginMessage("");
     setIsTransitioning(true);
     setTimeout(() => {
       setMode(newMode);
       setIsTransitioning(false);
     }, 200);
+  };
+
+  const handleRegistrationSuccess = () => {
+    setLoginMessage("Registration successful!");
+    switchMode("login");
   };
 
   if (!isOpen) return null;
@@ -62,7 +74,20 @@ export default function AuthModal({ isOpen, onClose, initialMode = "login" }) {
                     : "translate-x-0 opacity-100"
                 }`}
               >
-                {mode === "login" ? <LoginForm onSwitch={() => switchMode("register")} onClose={onClose} /> : <RegisterForm onSwitch={() => switchMode("login")} />}
+                {mode === "login" ? (
+                  <LoginForm
+                    onSwitch={() => switchMode("register")}
+                    onClose={onClose}
+                    onLoginSuccess={onLoginSuccess}
+                    successMessage={loginMessage}
+                    onClearSuccess={() => setLoginMessage("")}
+                  />
+                ) : (
+                  <RegisterForm
+                    onSwitch={() => switchMode("login")}
+                    onRegistered={handleRegistrationSuccess}
+                  />
+                )}
               </div>
             </div>
           </div>
@@ -118,13 +143,17 @@ export default function AuthModal({ isOpen, onClose, initialMode = "login" }) {
   );
 }
 
-function LoginForm({ onSwitch, onClose }) {
-  const { login, resendVerification } = useAuth();
+function LoginForm({
+  onSwitch,
+  onClose,
+  onLoginSuccess,
+  successMessage,
+  onClearSuccess,
+}) {
+  const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [verificationMessage, setVerificationMessage] = useState("");
-  const [canResendVerification, setCanResendVerification] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
@@ -133,17 +162,14 @@ function LoginForm({ onSwitch, onClose }) {
     if (isSubmitting) return;
 
     setError("");
-    setVerificationMessage("");
-    setCanResendVerification(false);
+    onClearSuccess();
     setIsSubmitting(true);
 
     try {
       await login(email, password);
+      onLoginSuccess?.();
       onClose();
     } catch (loginError) {
-      setCanResendVerification(
-        loginError.response?.data?.code === "EMAIL_NOT_VERIFIED",
-      );
       setError(
         loginError.response?.data?.message ||
           loginError.message ||
@@ -151,20 +177,6 @@ function LoginForm({ onSwitch, onClose }) {
       );
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  const handleResendVerification = async () => {
-    setError("");
-    setVerificationMessage("");
-    try {
-      const response = await resendVerification(email);
-      setVerificationMessage(response.message);
-    } catch (requestError) {
-      setError(
-        requestError.response?.data?.message ||
-          "Unable to resend the verification email. Please try again.",
-      );
     }
   };
 
@@ -217,18 +229,9 @@ function LoginForm({ onSwitch, onClose }) {
           {error}
         </p>
       )}
-      {canResendVerification && (
-        <button
-          type="button"
-          onClick={handleResendVerification}
-          className="text-left text-xs font-semibold text-primary hover:underline"
-        >
-          Resend verification email
-        </button>
-      )}
-      {verificationMessage && (
-        <p role="status" className="text-xs text-primary">
-          {verificationMessage}
+      {successMessage && (
+        <p role="status" className="text-sm text-primary">
+          {successMessage}
         </p>
       )}
 
@@ -274,7 +277,7 @@ function LoginForm({ onSwitch, onClose }) {
   );
 }
 
-function RegisterForm({ onSwitch }) {
+function RegisterForm({ onSwitch, onRegistered }) {
   const { register } = useAuth();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -283,7 +286,6 @@ function RegisterForm({ onSwitch }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isRegistered, setIsRegistered] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -298,7 +300,7 @@ function RegisterForm({ onSwitch }) {
         phone,
         password,
       });
-      setIsRegistered(true);
+      onRegistered();
     } catch (requestError) {
       setError(
         requestError.response?.data?.message ||
@@ -309,27 +311,6 @@ function RegisterForm({ onSwitch }) {
       setIsSubmitting(false);
     }
   };
-
-  if (isRegistered) {
-    return (
-      <div className="space-y-4">
-        <div>
-          <h3 className="text-3xl font-bold text-ink">Check your email</h3>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            Your account was created. Follow the verification link sent to{" "}
-            <span className="font-medium text-ink">{email}</span> before signing in.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onSwitch}
-          className="w-full rounded-lg bg-primary py-2.5 font-semibold text-white transition-all hover:bg-primary-hover"
-        >
-          Back to login
-        </button>
-      </div>
-    );
-  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">

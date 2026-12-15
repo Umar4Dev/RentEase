@@ -49,11 +49,6 @@ export const protect = async (req, res, next) => {
       .status(403)
       .json({ success: false, message: "This account is suspended" });
   }
-  if (!user.emailVerified) {
-    return res
-      .status(403)
-      .json({ success: false, message: "Please verify your email to continue" });
-  }
 
   req.user = user;
   next();

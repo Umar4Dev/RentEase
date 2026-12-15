@@ -1,9 +1,21 @@
 
-import { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
-import { Home as HomeIcon, Search, ShoppingCart, LogIn, Menu, X, User } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import {
+  ChevronDown,
+  Home as HomeIcon,
+  Search,
+  ShoppingCart,
+  LogIn,
+  LogOut,
+  Menu,
+  X,
+  User,
+} from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { AUTH_REQUIRED_EVENT } from "../../utils/authPrompt";
 import AuthModal from "./AuthModal";
+import { useCart } from "../../context/CartContext";
 
 const links = [
   { to: "/", label: "Home", end: true },
@@ -18,7 +30,40 @@ export default function UserNavbar({ cartCount = 0, overlay = false }) {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { user } = useAuth();
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+  const pendingAuthAction = useRef(null);
+  const accountMenuRef = useRef(null);
+  const { user, logout } = useAuth();
+  const { clearCart } = useCart();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleAuthRequired = (event) => {
+      pendingAuthAction.current =
+        typeof event.detail?.afterLogin === "function"
+          ? event.detail.afterLogin
+          : null;
+      setAuthMode("login");
+      setAuthModalOpen(true);
+      setMobileMenuOpen(false);
+    };
+
+    window.addEventListener(AUTH_REQUIRED_EVENT, handleAuthRequired);
+    return () =>
+      window.removeEventListener(AUTH_REQUIRED_EVENT, handleAuthRequired);
+  }, []);
+
+  useEffect(() => {
+    const closeAccountMenu = (event) => {
+      if (!accountMenuRef.current?.contains(event.target)) {
+        setAccountMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", closeAccountMenu);
+    return () => document.removeEventListener("mousedown", closeAccountMenu);
+  }, []);
 
   const baseClasses = overlay
     ? "fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-primary via-primary to-primary/95 backdrop-blur-sm text-white shadow-lg"
@@ -32,9 +77,36 @@ export default function UserNavbar({ cartCount = 0, overlay = false }) {
   };
 
   const openAuthModal = (mode) => {
+    pendingAuthAction.current = null;
     setAuthMode(mode);
     setAuthModalOpen(true);
     setMobileMenuOpen(false);
+  };
+
+  const handleLoginSuccess = () => {
+    const afterLogin = pendingAuthAction.current;
+    pendingAuthAction.current = null;
+    setAuthModalOpen(false);
+    afterLogin?.();
+  };
+
+  const handleAuthModalClose = () => {
+    pendingAuthAction.current = null;
+    setAuthModalOpen(false);
+  };
+
+  const handleLogout = async () => {
+    setLogoutError("");
+    try {
+      await logout();
+      clearCart();
+      setAccountMenuOpen(false);
+      navigate("/");
+    } catch (requestError) {
+      setLogoutError(
+        requestError.response?.data?.message || "Unable to log out. Please try again.",
+      );
+    }
   };
 
   return (
@@ -120,15 +192,56 @@ export default function UserNavbar({ cartCount = 0, overlay = false }) {
 
             {/* Login/Account Button - Always visible on mobile */}
             {user ? (
-              <Link
-                to="/my-rentals"
-                className="flex size-9 items-center justify-center rounded-lg transition-all hover:bg-white/10 lg:gap-2 lg:w-auto lg:px-3 lg:py-1.5"
-              >
-                <User size={18} strokeWidth={1.5} className="lg:hidden" />
-                <span className="hidden text-xs font-medium lg:inline">
-                  {user.name || "Account"}
-                </span>
-              </Link>
+              <div ref={accountMenuRef} className="relative">
+                <button
+                  type="button"
+                  aria-label="Account menu"
+                  aria-haspopup="menu"
+                  aria-expanded={accountMenuOpen}
+                  onClick={() => setAccountMenuOpen((open) => !open)}
+                  className="flex h-9 items-center justify-center gap-2 rounded-lg px-2 transition-all hover:bg-white/10 lg:px-3"
+                >
+                  <User size={18} strokeWidth={1.5} />
+                  <span className="hidden max-w-36 truncate text-xs font-medium lg:inline">
+                    {user.name || "Account"}
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform ${
+                      accountMenuOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                {accountMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-full z-[60] mt-2 w-48 rounded-lg border border-line bg-white p-1.5 text-ink shadow-lg"
+                  >
+                    <Link
+                      to="/my-rentals"
+                      role="menuitem"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block rounded-md px-3 py-2 text-sm hover:bg-sage/20"
+                    >
+                      My Rentals
+                    </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleLogout}
+                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-red-700 hover:bg-red-50"
+                    >
+                      <LogOut size={15} />
+                      Log out
+                    </button>
+                    {logoutError && (
+                      <p role="alert" className="px-3 py-2 text-xs text-red-700">
+                        {logoutError}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
             ) : (
               <button
                 onClick={() => openAuthModal("login")}
@@ -209,7 +322,8 @@ export default function UserNavbar({ cartCount = 0, overlay = false }) {
       <AuthModal
         key={authMode}
         isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
+        onClose={handleAuthModalClose}
+        onLoginSuccess={handleLoginSuccess}
         initialMode={authMode}
       />
     </>

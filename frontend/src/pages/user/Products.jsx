@@ -5,72 +5,130 @@ import Collapse from "../../components/common/Collapse";
 import FilterSidebar from "../../components/user/shop/FilterSidebar";
 import ShopToolbar from "../../components/user/shop/ShopToolbar";
 import ShopProductCard from "../../components/user/shop/ShopProductCard";
-import { products } from "../../../src/data/products";
+import { usePublicProducts } from "../../hooks/usePublicProducts";
+import { categoriesApi } from "../../api/modules/categories";
 
 const emptyFilters = { city: null, categories: [], price: null };
+const categoryAliases = {
+  bed: ["bed", "beds"],
+  sofa: ["sofa", "sofas"],
+  table: ["table", "tables"],
+  fridge: ["fridge", "refrigerator", "refrigerators"],
+  "washing-machine": ["washing-machine", "washing-machines"],
+  tv: ["tv", "television", "televisions"],
+};
 
 const inPriceRange = (price, range) => {
   if (range === "under-1000") return price < 1000;
   if (range === "1000-2000") return price >= 1000 && price <= 2000;
-  if (range === "above-2000") return price > 2000;
+  if (range === "2000-3000") return price > 2000 && price <= 3000;
+  if (range === "above-3000") return price > 3000;
   return true;
 };
 
 export default function Products() {
-  const [params] = useSearchParams();
-  const categoryFromUrl = params.get("category");
+  const [params, setParams] = useSearchParams();
+  const categoryFromUrl = params.get("category")?.toLowerCase();
+  const { products, isLoading, error } = usePublicProducts();
+  const [categories, setCategories] = useState([]);
+  const [categoryError, setCategoryError] = useState("");
 
   const [filters, setFilters] = useState({
     ...emptyFilters,
-    categories: categoryFromUrl ? [categoryFromUrl] : [],
   });
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("popular");
+  const [sort, setSort] = useState("recommended");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 9;
 
   useEffect(() => {
-    setFilters((f) => ({ ...f, categories: categoryFromUrl ? [categoryFromUrl] : [] }));
-  }, [categoryFromUrl]);
+    let active = true;
+    categoriesApi
+      .list()
+      .then((data) => {
+        if (active) setCategories(data.categories);
+      })
+      .catch((requestError) => {
+        if (active) {
+          setCategoryError(
+            requestError.response?.data?.message ||
+              "Unable to load product categories.",
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const urlCategoryValues = categoryAliases[categoryFromUrl] || [
+      categoryFromUrl,
+    ];
+    const typeFromUrl =
+      categoryFromUrl === "furniture"
+        ? "furniture"
+        : ["appliance", "appliances"].includes(categoryFromUrl)
+          ? "appliance"
+          : null;
     const list = products.filter(
       (p) =>
-        (!filters.city || p.city === filters.city) &&
-        (filters.categories.length === 0 || filters.categories.includes(p.category)) &&
+        (!filters.city ||
+          p.city?.toLowerCase() === filters.city.toLowerCase()) &&
+        (filters.categories.length > 0
+          ? filters.categories.includes(p.categoryId)
+          : !categoryFromUrl ||
+            (typeFromUrl
+              ? p.categoryType === typeFromUrl
+              : urlCategoryValues.includes(p.categorySlug) ||
+                p.categoryId === categoryFromUrl)) &&
         (!filters.price || inPriceRange(p.price, filters.price)) &&
         (!q || p.name.toLowerCase().includes(q))
     );
-    if (sort === "price-asc") list.sort((a, b) => a.price - b.price);
-    else if (sort === "price-desc") list.sort((a, b) => b.price - a.price);
-    else list.sort((a, b) => a.rank - b.rank);
+    if (sort === "price-low") list.sort((a, b) => a.price - b.price);
+    else if (sort === "price-high") list.sort((a, b) => b.price - a.price);
+    else if (sort === "newest") {
+      list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    }
     return list;
-  }, [filters, query, sort]);
+  }, [categoryFromUrl, filters, products, query, sort]);
 
-  const activeFilters = (filters.city ? 1 : 0) + filters.categories.length + (filters.price ? 1 : 0);
+  const activeFilters =
+    (filters.city ? 1 : 0) +
+    (filters.categories.length || (categoryFromUrl ? 1 : 0)) +
+    (filters.price ? 1 : 0);
+  const cities = [...new Set(products.map((product) => product.city).filter(Boolean))];
   const reset = () => {
-    setFilters(emptyFilters);
+    setFilters({ ...emptyFilters });
     setQuery("");
     setCurrentPage(1);
+    const nextParams = new URLSearchParams(params);
+    nextParams.delete("category");
+    setParams(nextParams, { replace: true });
   };
 
   // Pagination
   const totalPages = Math.ceil(results.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
+  const visiblePage = Math.max(1, Math.min(currentPage, totalPages || 1));
+  const startIndex = (visiblePage - 1) * itemsPerPage;
   const paginatedResults = results.slice(startIndex, startIndex + itemsPerPage);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [filters, query, sort]);
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-8 md:px-6">
       <div className="flex gap-6">
         {/* Sidebar */}
         <div className="hidden lg:block lg:w-64">
-          <FilterSidebar filters={filters} setFilters={setFilters} onReset={reset} />
+          <FilterSidebar
+            filters={filters}
+            setFilters={setFilters}
+            onReset={reset}
+            categories={categories}
+            cities={cities}
+            hasUrlCategory={Boolean(categoryFromUrl)}
+          />
         </div>
 
         {/* Main */}
@@ -88,13 +146,33 @@ export default function Products() {
             mobilePanel={
               <Collapse open={filtersOpen}>
                 <div className="mt-4">
-                  <FilterSidebar filters={filters} setFilters={setFilters} onReset={reset} />
+                  <FilterSidebar
+                    filters={filters}
+                    setFilters={setFilters}
+                    onReset={reset}
+                    categories={categories}
+                    cities={cities}
+                    hasUrlCategory={Boolean(categoryFromUrl)}
+                  />
                 </div>
               </Collapse>
             }
           />
 
-          {results.length > 0 ? (
+          {categoryError && (
+            <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+              {categoryError}
+            </p>
+          )}
+          {error ? (
+            <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+              {error}
+            </p>
+          ) : isLoading ? (
+            <p role="status" className="py-12 text-center text-sm text-muted">
+              Loading products…
+            </p>
+          ) : results.length > 0 ? (
             <>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {paginatedResults.map((p, i) => (
@@ -109,7 +187,7 @@ export default function Products() {
                 <div className="flex items-center justify-center gap-2 pt-4">
                   <button
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    disabled={currentPage === 1}
+                    disabled={visiblePage === 1}
                     className="rounded-lg border border-line px-4 py-2 text-sm text-ink transition-all hover:border-primary hover:text-primary disabled:opacity-40"
                   >
                     Previous
@@ -121,7 +199,7 @@ export default function Products() {
                         key={page}
                         onClick={() => setCurrentPage(page)}
                         className={`size-9 rounded-lg text-sm transition-all ${
-                          currentPage === page
+                          visiblePage === page
                             ? "bg-primary text-white"
                             : "border border-line text-ink hover:border-primary"
                         }`}
@@ -133,7 +211,7 @@ export default function Products() {
 
                   <button
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={currentPage === totalPages}
+                    disabled={visiblePage === totalPages}
                     className="rounded-lg border border-line px-4 py-2 text-sm text-ink transition-all hover:border-primary hover:text-primary disabled:opacity-40"
                   >
                     Next

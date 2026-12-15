@@ -19,7 +19,7 @@ export default function UserRoutes() {
             <Route element={<UserLayout />}>
                 <Route index element={<Home />} />                              {/* /                      */}
                 <Route path="shop" element={<Products />} />                    {/* /shop                  */}
-                <Route path="product" element={<ProductDetails />} />           {/* /product               */}
+                <Route path="product/:productId?" element={<ProductDetails />} />
                 <Route path="cart" element={<Cart />} />                        {/* /cart                  */}
                 <Route path="checkout" element={<Checkout />} />                {/* /checkout              */}
                 <Route path="order-confirmed" element={<OrderConfirmed />} />   {/* /order-confirmed       */}

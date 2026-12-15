@@ -3,8 +3,11 @@ import CategorySection from "../../components/user/home/CategorySection";
 import PopularPicks from "../../components/user/home/PopularPicks";
 import HowItWorks from "../../components/user/home/HowItWorks";
 import PricingExample from "../../components/user/home/PricingExample";
+import { usePublicProducts } from "../../hooks/usePublicProducts";
 
 export default function Home() {
+  const productsData = usePublicProducts();
+
   return (
     <div className="flex flex-col overflow-x-hidden bg-white">
       {/* Editorial Hero Section */}
@@ -13,14 +16,18 @@ export default function Home() {
       {/* Browse by Category */}
       <div className="bg-white py-16 md:py-20">
         <div className="mx-auto w-full max-w-[1280px] px-4 md:px-6">
-          <CategorySection />
+          <CategorySection
+            products={productsData.products}
+            productsLoading={productsData.isLoading}
+            productsError={productsData.error}
+          />
         </div>
       </div>
 
       {/* Popular Products */}
       <div className="bg-sage/30 py-16 md:py-20">
         <div className="mx-auto w-full max-w-[1280px] px-4 md:px-6">
-          <PopularPicks />
+          <PopularPicks {...productsData} />
         </div>
       </div>
 
@@ -34,7 +41,7 @@ export default function Home() {
       {/* Pricing Calculator */}
       <div className="bg-sage/30 py-16 md:py-20">
         <div className="mx-auto w-full max-w-[1280px] px-4 md:px-6">
-          <PricingExample />
+          <PricingExample {...productsData} />
         </div>
       </div>
     </div>
