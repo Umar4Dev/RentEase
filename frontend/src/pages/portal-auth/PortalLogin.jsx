@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { usePortalAuth } from "../../context/PortalAuthContext";
 
 const adminContent = {
@@ -13,11 +13,11 @@ const adminContent = {
 export default function PortalLogin() {
   const content = adminContent;
   const Icon = content.icon;
-  const { loginPortal, isMockState } = usePortalAuth();
+  const { loginPortal } = usePortalAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -28,14 +28,19 @@ export default function PortalLogin() {
 
     try {
       await loginPortal(email, password);
-      const requestedPath = location.state?.from?.pathname;
-      const portalPath = "/admin";
-      const destination = requestedPath?.startsWith(`${portalPath}/`)
-        ? requestedPath
-        : portalPath;
-      navigate(destination, { replace: true });
+      navigate("/admin/dashboard", { replace: true });
     } catch (loginError) {
-      setError(loginError.message);
+      const message =
+        loginError.response?.data?.message || loginError.message || "";
+      if (message === "This account is suspended") {
+        setError("Account suspended");
+      } else if (message === "This account does not have admin access") {
+        setError("You are not authorized");
+      } else if (message === "Invalid email or password") {
+        setError("Wrong email or password");
+      } else {
+        setError(message || "Unable to sign in. Please try again.");
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -64,16 +69,11 @@ export default function PortalLogin() {
                 {content.description}
               </p>
 
-              {isMockState && (
-              <p className="mt-4 rounded-lg border border-[#d9e3d2] bg-[#f3f7f0] px-3 py-2 text-xs leading-5 text-[#465b3b]">
-                Demo mode is on. Use admin@gmail.com with password 12345.
-              </p>
-              )}
-
               <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-3.5 sm:mt-8 sm:gap-4">
                 <label className="text-xs font-medium text-[#41443d]">
                   Email address
                   <input
+                    id="admin-login-email"
                     type="email"
                     autoComplete="username"
                     required
@@ -84,17 +84,29 @@ export default function PortalLogin() {
                   />
                 </label>
 
-                <label className="text-xs font-medium text-[#41443d]">
+                <label htmlFor="admin-login-password" className="text-xs font-medium text-[#41443d]">
                   Password
-                  <input
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    placeholder="Enter your password"
-                    className="mt-1.5 h-11 w-full rounded-lg border border-[#e8e6e0] px-3 text-sm outline-none transition focus:border-[#526b45] focus:ring-2 focus:ring-[#526b45]/15"
-                  />
+                  <div className="relative mt-1.5">
+                    <input
+                      id="admin-login-password"
+                      type={isPasswordVisible ? "text" : "password"}
+                      autoComplete="current-password"
+                      required
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      placeholder="Enter your password"
+                      className="h-11 w-full rounded-lg border border-[#e8e6e0] px-3 pr-11 text-sm outline-none transition focus:border-[#526b45] focus:ring-2 focus:ring-[#526b45]/15"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setIsPasswordVisible((visible) => !visible)}
+                      aria-label={isPasswordVisible ? "Hide password" : "Show password"}
+                      aria-pressed={isPasswordVisible}
+                      className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-[#6b6f65] hover:text-[#526b45]"
+                    >
+                      {isPasswordVisible ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
                 </label>
 
                 {error && (
@@ -108,7 +120,7 @@ export default function PortalLogin() {
                   disabled={isSubmitting}
                   className="mt-1 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#526b45] px-4 text-sm font-medium text-white transition hover:bg-[#465b3b] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Sign in to Admin
+                  Login
                   <ArrowRight size={16} />
                 </button>
               </form>

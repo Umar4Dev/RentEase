@@ -15,7 +15,7 @@ export const navConfig = {
   admin: {
     roleLabel: "Admin",
     items: [
-      { label: "Dashboard", to: "/admin", icon: LayoutDashboard, end: true },
+      { label: "Dashboard", to: "/admin/dashboard", icon: LayoutDashboard },
       { label: "Inventory", to: "/admin/inventory", icon: Boxes },
       { label: "Availability", to: "/admin/availability", icon: Boxes },
       { label: "Orders", to: "/admin/orders", icon: ClipboardList },

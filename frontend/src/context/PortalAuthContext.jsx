@@ -1,68 +1,23 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext } from "react";
 import { useAuth } from "./AuthContext";
-
-const STORAGE_KEY = "renteaseMockPortalUser";
-
-const portalDemoAccounts = {
-  admin: {
-    email: "admin@gmail.com",
-    password: "12345",
-    name: "RentEase Admin",
-    role: "admin",
-  },
-};
 
 const PortalAuthContext = createContext(null);
 
 export function PortalAuthProvider({ children }) {
-  const { user, login, logout, isLoading, isMockState } = useAuth();
-  const [mockUser, setMockUser] = useState(() => {
-    if (new URLSearchParams(window.location.search).get("mockState") !== "1") {
-      return null;
-    }
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? JSON.parse(saved) : null;
-  });
-
-  const portalUser = isMockState ? mockUser : user;
+  const { user, login, logout, isLoading } = useAuth();
 
   const loginPortal = async (email, password) => {
-    if (isMockState) {
-      const account = portalDemoAccounts.admin;
-      if (
-        email.trim().toLowerCase() !== account.email ||
-        password !== account.password
-      ) {
-        throw new Error("Incorrect email or password for the admin portal.");
-      }
-
-      const demoUser = {
-        id: "demo-admin",
-        name: account.name,
-        email: account.email,
-        role: account.role,
-        roles: [account.role],
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(demoUser));
-      setMockUser(demoUser);
-      return demoUser;
-    }
-
     return login(email, password, "admin");
-  };
-
-  const logoutPortal = async () => {
-    if (isMockState) {
-      localStorage.removeItem(STORAGE_KEY);
-      setMockUser(null);
-      return;
-    }
-    await logout();
   };
 
   return (
     <PortalAuthContext.Provider
-      value={{ portalUser, loginPortal, logoutPortal, isLoading, isMockState }}
+      value={{
+        portalUser: user,
+        loginPortal,
+        logoutPortal: logout,
+        isLoading,
+      }}
     >
       {children}
     </PortalAuthContext.Provider>

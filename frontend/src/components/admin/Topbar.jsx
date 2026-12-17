@@ -15,12 +15,15 @@ function formatRole(role) {
   return role.charAt(0).toUpperCase() + role.slice(1);
 }
 
-export default function Topbar({ user, roleLabel, onLogout }) {
+export default function Topbar({ title, user, roleLabel, onLogout }) {
   const name = user?.name || "Guest";
   const role = user ? formatRole(user.role || roleLabel) : "";
 
   return (
-    <header className="z-20 flex shrink-0 items-center justify-end gap-4 border-b border-[#e8e6e0] bg-white px-4 py-3 sm:px-6">
+    <header className="z-20 flex shrink-0 items-center justify-between gap-4 border-b border-[#e8e6e0] bg-white px-4 py-3 sm:px-6">
+      <h1 className="min-w-0 truncate text-sm font-semibold text-[#1f2328] sm:text-base">
+        {title}
+      </h1>
       <div className="flex shrink-0 items-center gap-3">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e7eadf] text-xs font-semibold text-[#414b32]">

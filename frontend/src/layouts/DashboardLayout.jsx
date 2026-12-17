@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Outlet, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import Sidebar from "../components/admin/Sidebar";
 import Topbar from "../components/admin/Topbar";
 import { navConfig } from "../components/admin/navConfig";
@@ -7,9 +7,14 @@ import { usePortalAuth } from "../context/PortalAuthContext";
 
 export default function DashboardLayout({ role = "admin" }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { portalUser, logoutPortal } = usePortalAuth();
   const [logoutError, setLogoutError] = useState("");
   const { items, roleLabel } = navConfig[role];
+  const pageTitle =
+    items.find(
+      ({ to }) => pathname === to || pathname.startsWith(`${to}/`),
+    )?.label || (pathname === `/${role}` ? "Dashboard" : roleLabel);
 
   const handleLogout = async () => {
     setLogoutError("");
@@ -28,7 +33,12 @@ export default function DashboardLayout({ role = "admin" }) {
     <div className="fixed inset-0 flex overflow-hidden bg-[#f8f7f4] font-sans text-[#1f2328]">
       <Sidebar items={items} />
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <Topbar user={portalUser} roleLabel={roleLabel} onLogout={handleLogout} />
+        <Topbar
+          title={pageTitle}
+          user={portalUser}
+          roleLabel={roleLabel}
+          onLogout={handleLogout}
+        />
         {logoutError && (
           <p role="alert" className="border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
             {logoutError}

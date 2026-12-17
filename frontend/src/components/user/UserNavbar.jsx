@@ -32,18 +32,13 @@ export default function UserNavbar({ cartCount = 0, overlay = false }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
-  const pendingAuthAction = useRef(null);
   const accountMenuRef = useRef(null);
   const { user, logout } = useAuth();
   const { clearCart } = useCart();
   const navigate = useNavigate();
 
   useEffect(() => {
-    const handleAuthRequired = (event) => {
-      pendingAuthAction.current =
-        typeof event.detail?.afterLogin === "function"
-          ? event.detail.afterLogin
-          : null;
+    const handleAuthRequired = () => {
       setAuthMode("login");
       setAuthModalOpen(true);
       setMobileMenuOpen(false);
@@ -77,21 +72,16 @@ export default function UserNavbar({ cartCount = 0, overlay = false }) {
   };
 
   const openAuthModal = (mode) => {
-    pendingAuthAction.current = null;
     setAuthMode(mode);
     setAuthModalOpen(true);
     setMobileMenuOpen(false);
   };
 
   const handleLoginSuccess = () => {
-    const afterLogin = pendingAuthAction.current;
-    pendingAuthAction.current = null;
     setAuthModalOpen(false);
-    afterLogin?.();
   };
 
   const handleAuthModalClose = () => {
-    pendingAuthAction.current = null;
     setAuthModalOpen(false);
   };
 

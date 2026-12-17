@@ -3,9 +3,6 @@ import { authApi } from "../api/modules/auth";
 
 const AuthContext = createContext(null);
 
-const isMockState = () =>
-  new URLSearchParams(window.location.search).get("mockState") === "1";
-
 const hasRole = (user, role) => {
   const roles = Array.isArray(user?.roles) ? user.roles : [user?.role];
   return roles.includes(role);
@@ -27,20 +24,13 @@ const clearStoredSession = () => {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(
-    () => !isMockState() && Boolean(localStorage.getItem("token")),
+    () => Boolean(localStorage.getItem("token")),
   );
 
   useEffect(() => {
     let active = true;
 
     const restoreSession = async () => {
-      if (isMockState()) {
-        clearStoredSession();
-        setUser(null);
-        setIsLoading(false);
-        return;
-      }
-
       const token = localStorage.getItem("token");
       if (!token) {
         setIsLoading(false);
@@ -151,7 +141,6 @@ export function AuthProvider({ children }) {
       value={{
         user,
         isLoading,
-        isMockState: isMockState(),
         login,
         register,
         requestPasswordReset,

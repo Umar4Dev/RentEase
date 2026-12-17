@@ -28,7 +28,7 @@ export default function AuthModal({
 
   const switchMode = (newMode) => {
     if (mode === newMode) return;
-    if (newMode === "register") setLoginMessage("");
+    if (newMode !== "login") setLoginMessage("");
     setIsTransitioning(true);
     setTimeout(() => {
       setMode(newMode);
@@ -76,15 +76,20 @@ export default function AuthModal({
                 {mode === "login" ? (
                   <LoginForm
                     onSwitch={() => switchMode("register")}
+                    onForgotPassword={() => switchMode("forgot")}
                     onClose={onClose}
                     onLoginSuccess={onLoginSuccess}
                     successMessage={loginMessage}
                     onClearSuccess={() => setLoginMessage("")}
                   />
-                ) : (
+                ) : mode === "register" ? (
                   <RegisterForm
                     onSwitch={() => switchMode("login")}
                     onRegistered={handleRegistrationSuccess}
+                  />
+                ) : (
+                  <ForgotPasswordForm
+                    onSwitch={() => switchMode("login")}
                   />
                 )}
               </div>
@@ -144,6 +149,7 @@ export default function AuthModal({
 
 function LoginForm({
   onSwitch,
+  onForgotPassword,
   onClose,
   onLoginSuccess,
   successMessage,
@@ -165,15 +171,21 @@ function LoginForm({
     setIsSubmitting(true);
 
     try {
-      await login(email, password);
+      await login(email, password, "user");
       onLoginSuccess?.();
       onClose();
     } catch (loginError) {
-      setError(
-        loginError.response?.data?.message ||
-          loginError.message ||
-          "Unable to sign in. Please try again.",
-      );
+      const message =
+        loginError.response?.data?.message || loginError.message || "";
+      if (message === "This account is suspended") {
+        setError("Account suspended");
+      } else if (message === "This account is not a customer account") {
+        setError("Please use the admin login");
+      } else if (message === "Invalid email or password") {
+        setError("Wrong email or password");
+      } else {
+        setError(message || "Unable to sign in. Please try again.");
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -234,11 +246,14 @@ function LoginForm({
         </p>
       )}
 
-      <div className="flex items-center justify-between">
-        <label className="flex items-center gap-2 text-xs">
-          <input type="checkbox" className="size-4 rounded border-line text-primary focus:ring-primary/20" />
-          <span className="text-muted">Remember me</span>
-        </label>
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={onForgotPassword}
+          className="text-xs font-medium text-primary hover:underline"
+        >
+          Forgot password?
+        </button>
       </div>
 
       <button
@@ -272,8 +287,7 @@ function LoginForm({
 
 function RegisterForm({ onSwitch, onRegistered }) {
   const { register } = useAuth();
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -288,7 +302,7 @@ function RegisterForm({ onSwitch, onRegistered }) {
     setIsSubmitting(true);
     try {
       await register({
-        name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+        name: name.trim(),
         email,
         phone,
         password,
@@ -312,29 +326,17 @@ function RegisterForm({ onSwitch, onRegistered }) {
         <p className="mt-2 text-sm text-muted">Create your account to get started</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="mb-1 block text-xs font-medium text-ink">First Name</label>
-          <input
-            type="text"
-            required
-            placeholder="John"
-            value={firstName}
-            onChange={(event) => setFirstName(event.target.value)}
-            className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs font-medium text-ink">Last Name</label>
-          <input
-            type="text"
-            required
-            placeholder="Doe"
-            value={lastName}
-            onChange={(event) => setLastName(event.target.value)}
-            className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          />
-        </div>
+      <div>
+        <label className="mb-1 block text-xs font-medium text-ink">Name</label>
+        <input
+          type="text"
+          required
+          autoComplete="name"
+          placeholder="Your name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        />
       </div>
 
       <div>
@@ -405,6 +407,77 @@ function RegisterForm({ onSwitch, onRegistered }) {
           <a href="#" className="text-primary hover:underline">Privacy Policy</a>
         </p>
       </div>
+    </form>
+  );
+}
+
+function ForgotPasswordForm({ onSwitch }) {
+  const { requestPasswordReset } = useAuth();
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (isSubmitting) return;
+
+    setError("");
+    setMessage("");
+    setIsSubmitting(true);
+    try {
+      const response = await requestPasswordReset(email);
+      setMessage(response.message);
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+          requestError.message ||
+          "Unable to request a password reset. Please try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="mb-6">
+        <h3 className="text-3xl font-bold text-ink">Reset password</h3>
+        <p className="mt-2 text-sm text-muted">
+          Enter your email to request a password reset link.
+        </p>
+      </div>
+      <div>
+        <label htmlFor="customer-reset-email" className="mb-1.5 block text-xs font-medium text-ink">
+          Email Address
+        </label>
+        <input
+          id="customer-reset-email"
+          type="email"
+          required
+          autoComplete="email"
+          placeholder="your@email.com"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          className="w-full rounded-lg border border-line px-3 py-2.5 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+      {message && <p role="status" className="text-sm text-primary">{message}</p>}
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="w-full rounded-lg bg-primary py-2.5 font-semibold text-white transition-all hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {isSubmitting ? "Sending..." : "Send reset link"}
+      </button>
+      <button
+        type="button"
+        onClick={onSwitch}
+        className="w-full text-center text-xs font-semibold text-primary hover:underline"
+      >
+        Back to Login
+      </button>
     </form>
   );
 }
