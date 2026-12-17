@@ -7,6 +7,7 @@ import dotenv from "dotenv";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import connectDB from "./config/db.js";
+import { productImageStorage } from "./utils/productImageStorage.js";
 import authRoutes from "./routes/authRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
@@ -27,6 +28,7 @@ app.use(
     credentials: true,
   }),
 );
+app.use("/uploads", express.static(productImageStorage.uploadsDirectory));
 
 app.use("/api/auth", authRoutes);
 app.use("/api/categories", categoryRoutes);

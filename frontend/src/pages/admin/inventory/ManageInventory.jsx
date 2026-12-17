@@ -1,23 +1,35 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, Plus, ChevronDown, Pencil, Trash2 } from "lucide-react";
+import {
+  Search,
+  Plus,
+  ChevronDown,
+  Pencil,
+  Archive,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import AdminTable from "../../../components/admin/AdminTable";
+import AdminStatusBadge from "../../../components/admin/AdminStatusBadge";
 import { productsApi } from "../../../api/modules/products";
 import { categoriesApi } from "../../../api/modules/categories";
-
-function getStockStatus(stock, isActive = true) {
-  if (!isActive) return { label: "Inactive", className: "bg-[#f0efec] text-[#5b5f64]" };
-  if (stock === 0) return { label: "Out of stock", className: "bg-[#ffedea] text-[#690005]" };
-  if (stock <= 3) return { label: "Low stock", className: "bg-[#e8e6e0] text-[#1f2328]" };
-  return { label: "In stock", className: "bg-[#dcebdd] text-[#1f2328]" };
-}
+import ManageCategoriesModal from "./ManageCategoriesModal";
 
 function mapProduct(product) {
   return {
     ...product,
     id: product._id,
+    name: product.name ?? "",
     categoryId: product.category?._id ?? product.category,
-    category: product.category?.name ?? "",
+    category: product.category?.name ?? "—",
+    images: Array.isArray(product.images) ? product.images : [],
+    tenureOptions: Array.isArray(product.tenureOptions)
+      ? product.tenureOptions
+      : [],
+    stock: product.stock ?? null,
+    isActive: typeof product.isActive === "boolean" ? product.isActive : null,
+    monthlyRent: product.monthlyRent ?? null,
+    securityDeposit: product.securityDeposit ?? null,
   };
 }
 
@@ -44,33 +56,49 @@ function FilterSelect({ value, onChange, options, allLabel }) {
   );
 }
 
+async function fetchInventory() {
+  const [activeData, archivedData, categoryData] = await Promise.all([
+    productsApi.listMine({ status: "active" }),
+    productsApi.listMine({ status: "archived" }),
+    categoriesApi.list(),
+  ]);
+  return {
+    activeProducts: activeData.products.map(mapProduct),
+    archivedProducts: archivedData.products.map(mapProduct),
+    categories: categoryData.categories,
+  };
+}
+
 export default function ManageInventory({ basePath = "/admin/inventory", title = "Inventory" }) {
-  const [products, setProducts] = useState([]);
+  const [activeProducts, setActiveProducts] = useState([]);
+  const [archivedProducts, setArchivedProducts] = useState([]);
+  const [activeTab, setActiveTab] = useState("active");
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
-  const [city, setCity] = useState("");
-  const [stockFilter, setStockFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [savingProductId, setSavingProductId] = useState("");
+  const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState(null);
 
   const loadInventory = async () => {
-    const [productData, categoryData] = await Promise.all([
-      productsApi.listMine(),
-      categoriesApi.list(),
-    ]);
-    setProducts(productData.products.map(mapProduct));
-    setCategories(categoryData.categories);
+    const inventory = await fetchInventory();
+    setActiveProducts(inventory.activeProducts);
+    setArchivedProducts(inventory.archivedProducts);
+    setCategories(inventory.categories);
   };
 
   useEffect(() => {
     let active = true;
-    Promise.all([productsApi.listMine(), categoriesApi.list()])
-      .then(([productData, categoryData]) => {
+    fetchInventory()
+      .then((inventory) => {
         if (active) {
-          setProducts(productData.products.map(mapProduct));
-          setCategories(categoryData.categories);
+          setActiveProducts(inventory.activeProducts);
+          setArchivedProducts(inventory.archivedProducts);
+          setCategories(inventory.categories);
         }
       })
       .catch((requestError) => {
@@ -90,35 +118,68 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
     };
   }, []);
 
+  const products = activeTab === "active" ? activeProducts : archivedProducts;
   const filtered = useMemo(() => {
     return products.filter((p) => {
-      const status = getStockStatus(p.stock, p.isActive).label;
+      const status =
+        typeof p.isActive === "boolean"
+          ? p.isActive
+            ? "Available"
+            : "Unavailable"
+          : "";
       return (
         p.name.toLowerCase().includes(search.toLowerCase()) &&
         (!category || p.categoryId === category) &&
-        (!city || p.city === city) &&
-        (!stockFilter || status === stockFilter)
+        (!statusFilter || status === statusFilter)
       );
     });
-  }, [products, search, category, city, stockFilter]);
+  }, [products, search, category, statusFilter]);
 
-  const handleDelete = async (id) => {
+  const runProductAction = async ({ action, product }) => {
     setError("");
-    setSavingProductId(id);
+    setNotice("");
+    setSavingProductId(product.id);
+    let actionFailed = false;
     try {
-      await productsApi.archive(id);
-      await loadInventory();
+      if (action === "archive") {
+        await productsApi.setActive(product.id, false);
+      } else if (action === "restore") {
+        await productsApi.setActive(product.id, true);
+      } else {
+        await productsApi.remove(product.id);
+      }
+      if (action === "restore") setNotice("Product restored successfully.");
     } catch (requestError) {
+      actionFailed = true;
       setError(
         requestError.response?.data?.message ||
-          "Unable to archive this product.",
+          `Unable to ${action} this product.`,
       );
-    } finally {
-      setSavingProductId("");
     }
+
+    try {
+      await loadInventory();
+    } catch (requestError) {
+      if (!actionFailed) {
+        setError(
+          requestError.response?.data?.message ||
+            "Unable to refresh inventory. Please try again.",
+        );
+      }
+    }
+
+    setConfirmation(null);
+    setSavingProductId("");
   };
 
-  const cityOptions = [...new Set(products.map((product) => product.city))];
+  const requestProductAction = (action, product) => {
+    if (action === "restore") {
+      void runProductAction({ action, product });
+      return;
+    }
+    setConfirmation({ action, product });
+  };
+
   const columns = [
     {
       key: "name",
@@ -131,7 +192,12 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
           ) : (
             <div className="h-8 w-8 shrink-0 rounded-md border border-[#e8e6e0]" />
           )}
-          <span>{product.name}</span>
+          <span>{product.name || "—"}</span>
+          {activeTab === "archived" && (
+            <span className="rounded-full bg-[#f0efec] px-2 py-0.5 text-[10px] font-medium text-[#5b5f64]">
+              Archived
+            </span>
+          )}
         </div>
       ),
     },
@@ -142,66 +208,105 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
       cellClassName: "text-[#5b5f64]",
       render: (product) => product.category,
     },
-    { key: "city", header: "City", width: "130px" },
     {
       key: "rent",
       header: "Monthly rent",
       width: "140px",
-      render: (product) => `₹${product.monthlyRent.toLocaleString("en-IN")}`,
+      render: (product) =>
+        product.monthlyRent === null
+          ? "—"
+          : `₹${Number(product.monthlyRent).toLocaleString("en-IN")}`,
     },
     {
       key: "deposit",
       header: "Deposit",
       width: "120px",
-      render: (product) => `₹${product.securityDeposit.toLocaleString("en-IN")}`,
+      render: (product) =>
+        product.securityDeposit === null
+          ? "—"
+          : `₹${Number(product.securityDeposit).toLocaleString("en-IN")}`,
     },
     {
       key: "tenures",
       header: "Tenure options",
       width: "150px",
       cellClassName: "text-[#5b5f64]",
-      render: (product) => `${product.tenureOptions.join(", ")} mo`,
+      render: (product) =>
+        product.tenureOptions.length
+          ? `${product.tenureOptions.join(", ")} mo`
+          : "—",
     },
-    { key: "stock", header: "Stock", width: "80px" },
+    {
+      key: "stock",
+      header: "Stock",
+      width: "80px",
+      render: (product) => product.stock ?? "—",
+    },
     {
       key: "status",
       header: "Status",
       width: "130px",
-      render: (product) => {
-        const status = getStockStatus(product.stock, product.isActive);
-        return (
-          <span className={`inline-flex rounded-full px-2 py-[1.5px] text-[11px] font-normal ${status.className}`}>
-            {status.label}
-          </span>
-        );
-      },
+      render: (product) =>
+        typeof product.isActive === "boolean" ? (
+          <AdminStatusBadge
+            status={product.isActive ? "Available" : "Unavailable"}
+          />
+        ) : (
+          "—"
+        ),
     },
     {
       key: "actions",
       header: "Actions",
-      width: "76px",
+      width: "230px",
       sticky: "right",
       headerClassName: "text-right",
       render: (product) => (
         <div className="flex items-center justify-end gap-1">
-          <Link
-            to={`${basePath}/${product.id}/edit`}
-            state={{ product }}
-            aria-label={`Edit ${product.name}`}
-            title={`Edit ${product.name}`}
-            className="flex h-7 w-7 items-center justify-center rounded-md text-[#526b45] hover:bg-[#e7eadf]"
-          >
-            <Pencil size={14} />
-          </Link>
+          {activeTab === "active" ? (
+            <>
+              <Link
+                to={`${basePath}/${product.id}/edit`}
+                state={{ product }}
+                aria-label={`Edit ${product.name}`}
+                title={`Edit ${product.name}`}
+                className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[#526b45] hover:bg-[#e7eadf]"
+              >
+                <Pencil size={13} />
+                Edit
+              </Link>
+              <button
+                type="button"
+                onClick={() => requestProductAction("archive", product)}
+                disabled={savingProductId === product.id}
+                aria-label={`Archive ${product.name}`}
+                className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[#5b5f64] hover:bg-[#f0efec] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Archive size={13} />
+                Archive
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => requestProductAction("restore", product)}
+              disabled={savingProductId === product.id}
+              aria-label={`Restore ${product.name}`}
+              className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[#526b45] hover:bg-[#e7eadf] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RotateCcw size={13} />
+              Restore
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => handleDelete(product.id)}
+            onClick={() => requestProductAction("delete", product)}
             disabled={savingProductId === product.id}
             aria-label={`Delete ${product.name}`}
-            title={`Delete ${product.name}`}
-            className="flex h-7 w-7 items-center justify-center rounded-md text-[#ba1a1a] hover:bg-[#ffedea]"
+            className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[#8b2822] hover:bg-[#fff4f2] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Trash2 size={14} />
+            <Trash2 size={13} />
+            Delete
           </button>
         </div>
       ),
@@ -213,7 +318,7 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
       <div className="flex items-center gap-2">
         <h1 className="text-2xl font-semibold text-[#1f2328]">{title}</h1>
         <span className="rounded-full bg-[#e7eadf] px-2.5 py-1 text-xs font-medium text-[#414b32]">
-          ({products.length})
+          ({activeProducts.length + archivedProducts.length})
         </span>
       </div>
       {error && (
@@ -221,6 +326,33 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
           {error}
         </p>
       )}
+      {notice && (
+        <p role="status" className="rounded-lg border border-[#cbd8c2] bg-[#f3f7ef] px-4 py-3 text-sm text-[#414b32]">
+          {notice}
+        </p>
+      )}
+      <div role="tablist" aria-label="Inventory status" className="flex gap-2 border-b border-[#e8e6e0]">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "active"}
+          onClick={() => setActiveTab("active")}
+          className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium ${activeTab === "active" ? "border-[#526b45] text-[#414b32]" : "border-transparent text-[#5b5f64]"}`}
+        >
+          Active
+          <span className="rounded-full bg-[#e7eadf] px-2 py-0.5 text-xs">{activeProducts.length}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "archived"}
+          onClick={() => setActiveTab("archived")}
+          className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium ${activeTab === "archived" ? "border-[#526b45] text-[#414b32]" : "border-transparent text-[#5b5f64]"}`}
+        >
+          Archived
+          <span className="rounded-full bg-[#f0efec] px-2 py-0.5 text-xs">{archivedProducts.length}</span>
+        </button>
+      </div>
       <div className="flex items-center justify-between gap-4 rounded-xl border border-[#e8e6e0] bg-white p-4">
         <div className="flex flex-wrap items-center gap-1.5">
           <label className="relative">
@@ -233,18 +365,28 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
               className="h-9 w-52 rounded-lg border border-[#e8e6e0] bg-[#f8f7f4] pl-8 pr-2.5 text-[12px] text-[#1f2328] placeholder:text-[#6b7280] focus:outline-none focus:ring-2 focus:ring-[#526b45]/30"
             />
           </label>
-          <FilterSelect value={category} onChange={setCategory} options={categories} allLabel="All categories" />
-          <FilterSelect value={city} onChange={setCity} options={cityOptions} allLabel="All cities" />
-          <FilterSelect value={stockFilter} onChange={setStockFilter} options={["In stock", "Low stock", "Out of stock", "Inactive"]} allLabel="All stock" />
+          <FilterSelect
+            value={category}
+            onChange={setCategory}
+            options={categories}
+            allLabel="All categories"
+          />
+          <FilterSelect
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={["Available", "Unavailable"]}
+            allLabel="All statuses"
+          />
         </div>
 
         <div className="flex items-center gap-2">
-          <Link
-            to="/admin/availability"
+          <button
+            type="button"
+            onClick={() => setIsCategoriesOpen(true)}
             className="inline-flex items-center rounded-lg border border-[#e8e6e0] px-3 py-2 text-[12px] font-medium text-[#414b32] hover:bg-[#f8f7f4]"
           >
-            Manage availability
-          </Link>
+            Manage categories
+          </button>
           <Link
             to={`${basePath}/new`}
             className="inline-flex items-center gap-1 rounded-lg bg-[#526b45] px-3 py-2 text-[12px] font-medium text-white hover:bg-[#465b3b]"
@@ -255,14 +397,59 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
         </div>
       </div>
 
+      {isCategoriesOpen && (
+        <ManageCategoriesModal
+          categories={categories}
+          onClose={() => setIsCategoriesOpen(false)}
+          onCategoriesUpdated={loadInventory}
+        />
+      )}
+
       <div className="overflow-hidden rounded-xl border border-[#e8e6e0] bg-white">
         <AdminTable
           columns={columns}
           data={isLoading ? [] : filtered}
           getRowKey={(product) => product.id}
-          emptyMessage={isLoading ? "Loading inventory…" : "No products match these filters."}
+          emptyMessage={
+            isLoading
+              ? "Loading inventory…"
+              : `No ${activeTab} products match these filters.`
+          }
         />
       </div>
+      {confirmation && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="product-action-title"
+            className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl"
+          >
+            <h2 id="product-action-title" className="text-base font-semibold text-[#1f2328]">
+              {confirmation.action === "archive"
+                ? "Archive this product? It will be hidden from Shop."
+                : "Delete this product permanently? This cannot be undone."}
+            </h2>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmation(null)}
+                className="rounded-lg border border-[#e8e6e0] px-3 py-2 text-sm text-[#414b32] hover:bg-[#f8f7f4]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void runProductAction(confirmation)}
+                disabled={savingProductId === confirmation.product.id}
+                className="rounded-lg bg-[#526b45] px-3 py-2 text-sm font-medium text-white hover:bg-[#465b3b] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {confirmation.action === "archive" ? "Archive" : "Delete"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

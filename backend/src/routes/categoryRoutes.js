@@ -10,12 +10,18 @@ import { authorize } from "../middleware/role.js";
 
 const router = express.Router();
 
+const authenticateWhenProvided = (req, res, next) => {
+  if (!req.headers.authorization?.startsWith("Bearer ")) return next();
+  return protect(req, res, next);
+};
+
 /**
  * @swagger
  * /api/categories:
  *   get:
  *     summary: List product categories
  *     tags: [Categories]
+ *     description: Public requests receive active categories. Authenticated Admin requests receive all categories, including their active status.
  *     parameters:
  *       - in: query
  *         name: type
@@ -33,7 +39,7 @@ const router = express.Router();
  *       400:
  *         $ref: '#/components/responses/BadRequest'
  */
-router.get("/", getCategories);
+router.get("/", authenticateWhenProvided, getCategories);
 
 /**
  * @swagger
@@ -181,6 +187,8 @@ router.put("/:id", protect, authorize("admin"), updateCategory);
  *         $ref: '#/components/responses/Forbidden'
  *       404:
  *         $ref: '#/components/responses/NotFound'
+ *       409:
+ *         $ref: '#/components/responses/Conflict'
  */
 router.delete("/:id", protect, authorize("admin"), deleteCategory);
 

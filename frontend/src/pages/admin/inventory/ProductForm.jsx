@@ -1,24 +1,27 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ImagePlus, X } from "lucide-react";
-import { adminUsersApi } from "../../../api/modules/adminUsers";
 import { categoriesApi } from "../../../api/modules/categories";
 import { productsApi } from "../../../api/modules/products";
 
-const MAX_IMAGES = 5;
-const MAX_IMAGE_SIZE = 600 * 1024;
-const MAX_TOTAL_IMAGE_SIZE = 650 * 1024;
+const MAX_IMAGES = 3;
+const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Map([
+  [".jpg", "image/jpeg"],
+  [".jpeg", "image/jpeg"],
+  [".png", "image/png"],
+  [".webp", "image/webp"],
+]);
+const TENURE_OPTIONS = [3, 6, 12];
 
 const emptyForm = {
   name: "",
   description: "",
   categoryId: "",
-  vendorId: "",
-  city: "",
   monthlyRent: "",
   securityDeposit: "",
-  tenureOptions: "3, 6, 12",
-  stock: "0",
+  tenureOptions: TENURE_OPTIONS,
+  stock: "",
   images: [],
   isActive: true,
 };
@@ -42,7 +45,13 @@ function readImageFile(file) {
 }
 
 function getFormValues(product) {
-  if (!product) return { ...emptyForm };
+  if (!product) {
+    return {
+      ...emptyForm,
+      tenureOptions: [...emptyForm.tenureOptions],
+      images: [],
+    };
+  }
 
   return {
     name: product.name ?? "",
@@ -51,18 +60,47 @@ function getFormValues(product) {
       typeof product.category === "object"
         ? product.category?._id ?? ""
         : product.categoryId ?? product.category ?? "",
-    vendorId:
-      typeof product.vendor === "object"
-        ? product.vendor?._id ?? ""
-        : product.vendor ?? "",
-    city: product.city ?? "",
     monthlyRent: String(product.monthlyRent ?? ""),
     securityDeposit: String(product.securityDeposit ?? ""),
-    tenureOptions: (product.tenureOptions ?? [3, 6, 12]).join(", "),
-    stock: String(product.stock ?? 0),
-    images: [...(product.images ?? [])],
-    isActive: product.isActive ?? true,
+    tenureOptions: Array.isArray(product.tenureOptions)
+      ? product.tenureOptions.filter((option) => TENURE_OPTIONS.includes(option))
+      : [],
+    stock: product.stock == null ? "" : String(product.stock),
+    images: Array.isArray(product.images)
+      ? product.images.slice(0, MAX_IMAGES).map((url, index) => ({
+          key: `existing-${index}-${url}`,
+          type: "existing",
+          url,
+          preview: url,
+        }))
+      : [],
+    isActive:
+      typeof product.isActive === "boolean" ? product.isActive : true,
   };
+}
+
+function buildProductFormData(form) {
+  const formData = new FormData();
+  formData.append("name", form.name.trim());
+  formData.append("description", form.description.trim());
+  formData.append("category", form.categoryId);
+  formData.append("monthlyRent", form.monthlyRent);
+  formData.append("securityDeposit", form.securityDeposit);
+  formData.append("tenureOptions", JSON.stringify(form.tenureOptions));
+  formData.append("stock", form.stock);
+  formData.append("isActive", String(form.isActive));
+
+  let fileIndex = 0;
+  const imageOrder = form.images.map((image) => {
+    if (image.type === "existing") {
+      return { type: "existing", url: image.url };
+    }
+
+    formData.append("images", image.file, image.file.name);
+    return { type: "new", index: fileIndex++ };
+  });
+  formData.append("imageOrder", JSON.stringify(imageOrder));
+  return formData;
 }
 
 export default function ProductForm({ basePath = "/admin/inventory" }) {
@@ -72,31 +110,23 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
   const backLabel = "Back to inventory";
   const [form, setForm] = useState(() => getFormValues(null));
   const [categories, setCategories] = useState([]);
-  const [vendors, setVendors] = useState([]);
   const [loadedProduct, setLoadedProduct] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const imageInputRef = useRef(null);
 
   useEffect(() => {
     let active = true;
     const productRequest = isEditing
       ? productsApi.getMineById(productId)
       : Promise.resolve(null);
-    const vendorRequest = !isEditing
-      ? adminUsersApi.list()
-      : Promise.resolve(null);
 
-    Promise.all([categoriesApi.list(), productRequest, vendorRequest])
-      .then(([categoryData, productData, vendorData]) => {
+    Promise.all([categoriesApi.list(), productRequest])
+      .then(([categoryData, productData]) => {
         if (!active) return;
         const product = productData?.product ?? null;
         setCategories(categoryData.categories);
-        setVendors(
-          vendorData?.users.filter((user) =>
-            (user.roles || [user.role]).includes("vendor"),
-          ) ?? [],
-        );
         setLoadedProduct(product);
         setForm(getFormValues(product));
       })
@@ -125,6 +155,15 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
     }));
   };
 
+  const toggleTenure = (tenure) => {
+    setForm((current) => ({
+      ...current,
+      tenureOptions: current.tenureOptions.includes(tenure)
+        ? current.tenureOptions.filter((option) => option !== tenure)
+        : [...current.tenureOptions, tenure].sort((a, b) => a - b),
+    }));
+  };
+
   const handleImageUpload = async (event) => {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
@@ -134,30 +173,30 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
       setError(`You can upload up to ${MAX_IMAGES} images.`);
       return;
     }
-    if (files.some((file) => !file.type.startsWith("image/"))) {
-      setError("Choose image files only.");
+    if (
+      files.some((file) => {
+        const extension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+        return ALLOWED_IMAGE_TYPES.get(extension) !== file.type.toLowerCase();
+      })
+    ) {
+      setError("Choose JPG, PNG, or WebP image files only.");
       return;
     }
     if (files.some((file) => file.size > MAX_IMAGE_SIZE)) {
-      setError("Each image must be 600 KB or smaller.");
-      return;
-    }
-    const existingImageBytes = form.images.reduce((total, image) => {
-      if (!image.startsWith("data:")) return total;
-      const base64Start = image.indexOf(",") + 1;
-      return total + Math.ceil(((image.length - base64Start) * 3) / 4);
-    }, 0);
-    if (
-      existingImageBytes + files.reduce((total, file) => total + file.size, 0) >
-      MAX_TOTAL_IMAGE_SIZE
-    ) {
-      setError("Product images must be 650 KB or smaller in total.");
+      setError("Each image must be 2 MB or smaller.");
       return;
     }
 
     setError("");
     try {
-      const selectedImages = await Promise.all(files.map(readImageFile));
+      const selectedImages = await Promise.all(
+        files.map(async (file) => ({
+          key: `${file.name}-${file.lastModified}-${Math.random()}`,
+          type: "new",
+          file,
+          preview: await readImageFile(file),
+        })),
+      );
       setForm((current) => ({
         ...current,
         images: [...current.images, ...selectedImages],
@@ -177,51 +216,18 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
-
-    const tenureOptions = form.tenureOptions
-      .split(",")
-      .map((value) => Number(value.trim()))
-      .filter((value) => Number.isInteger(value) && value > 0);
-
-    if (tenureOptions.length === 0) {
-      setError("Enter at least one valid tenure in months.");
+    if (form.tenureOptions.length === 0) {
+      setError("Select at least one rental tenure.");
       return;
     }
-
-    const productData = {
-      name: form.name.trim(),
-      description: form.description.trim(),
-      categoryId: form.categoryId,
-      vendor: form.vendorId,
-      city: form.city.trim(),
-      monthlyRent: Number(form.monthlyRent),
-      securityDeposit: Number(form.securityDeposit),
-      tenureOptions,
-      stock: Number(form.stock),
-      images: form.images,
-      isActive: form.isActive,
-    };
-
-    if (!isEditing && !productData.vendor) {
-      setError("Choose a vendor for this product.");
+    if (form.images.length === 0) {
+      setError("Add at least one product image.");
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const payload = {
-        name: productData.name,
-        description: productData.description,
-        category: productData.categoryId,
-        city: productData.city,
-        monthlyRent: productData.monthlyRent,
-        securityDeposit: productData.securityDeposit,
-        tenureOptions: productData.tenureOptions,
-        stock: productData.stock,
-        images: productData.images,
-        isActive: productData.isActive,
-        ...(!isEditing ? { vendor: productData.vendor } : {}),
-      };
+      const payload = buildProductFormData(form);
       if (isEditing) {
         await productsApi.update(productId, payload);
       } else {
@@ -286,236 +292,233 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
       )}
 
       <form
-          onSubmit={handleSubmit}
-          className="flex flex-col gap-6 rounded-xl border border-[#e8e6e0] bg-white p-5 sm:p-6"
-        >
-          <section className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-medium text-[#1f2328] sm:col-span-2" htmlFor="name">
-              Product name
-              <input
-                id="name"
-                name="name"
-                value={form.name}
-                onChange={updateField}
-                className={inputClassName}
-                placeholder="e.g. 3-Seater Linen Sofa"
-                required
-              />
-            </label>
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-6 rounded-xl border border-[#e8e6e0] bg-white p-5 sm:p-6"
+      >
+        <section className="grid gap-4 sm:grid-cols-2">
+          <label
+            className="text-sm font-medium text-[#1f2328] sm:col-span-2"
+            htmlFor="name"
+          >
+            Product name
+            <input
+              id="name"
+              name="name"
+              value={form.name}
+              onChange={updateField}
+              className={inputClassName}
+              placeholder="e.g. 3-Seater Linen Sofa"
+              required
+            />
+          </label>
 
-            <label className="text-sm font-medium text-[#1f2328] sm:col-span-2" htmlFor="description">
-              Description
-              <textarea
-                id="description"
-                name="description"
-                value={form.description}
-                onChange={updateField}
-                className={`${inputClassName} min-h-24 resize-y`}
-                placeholder="Describe the product"
-                rows={3}
-              />
-            </label>
+          <label
+            className="text-sm font-medium text-[#1f2328] sm:col-span-2"
+            htmlFor="description"
+          >
+            Description
+            <textarea
+              id="description"
+              name="description"
+              value={form.description}
+              onChange={updateField}
+              className={`${inputClassName} min-h-24 resize-y`}
+              placeholder="Describe the product"
+              rows={3}
+            />
+          </label>
 
-            <label className="text-sm font-medium text-[#1f2328]" htmlFor="category">
-              Category
-              <select
-                id="category"
-                name="categoryId"
-                value={form.categoryId}
-                onChange={updateField}
-                className={inputClassName}
-                required
-              >
-                <option value="">Select a category</option>
-                {categories.map((category) => (
+          <label className="text-sm font-medium text-[#1f2328]" htmlFor="category">
+            Category
+            <select
+              id="category"
+              name="categoryId"
+              value={form.categoryId}
+              onChange={updateField}
+              className={inputClassName}
+              required
+            >
+              <option value="">Select a category</option>
+              {categories
+                .filter((item) => item.isActive !== false)
+                .map((category) => (
                   <option key={category._id} value={category._id}>
                     {category.name}
                   </option>
                 ))}
-              </select>
-            </label>
+            </select>
+          </label>
 
-            {!isEditing && (
-              <label className="text-sm font-medium text-[#1f2328]" htmlFor="vendorId">
-                Product vendor
-                <select
-                  id="vendorId"
-                  name="vendorId"
-                  value={form.vendorId}
-                  onChange={updateField}
-                  className={inputClassName}
-                  required
-                >
-                  <option value="">Select an approved vendor</option>
-                  {vendors.map((vendor) => (
-                    <option key={vendor.id} value={vendor.id}>
-                      {vendor.name} ({vendor.email})
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+          <label className="text-sm font-medium text-[#1f2328]" htmlFor="monthlyRent">
+            Monthly rent (₹)
+            <input
+              id="monthlyRent"
+              name="monthlyRent"
+              type="number"
+              min="0"
+              step="0.01"
+              value={form.monthlyRent}
+              onChange={updateField}
+              className={inputClassName}
+              required
+            />
+          </label>
 
-            <label className="text-sm font-medium text-[#1f2328]" htmlFor="city">
-              Service city
-              <input
-                id="city"
-                name="city"
-                value={form.city}
-                onChange={updateField}
-                className={inputClassName}
-                placeholder="e.g. Bengaluru"
-                required
-              />
-            </label>
+          <label
+            className="text-sm font-medium text-[#1f2328]"
+            htmlFor="securityDeposit"
+          >
+            Security deposit (₹)
+            <input
+              id="securityDeposit"
+              name="securityDeposit"
+              type="number"
+              min="0"
+              step="0.01"
+              value={form.securityDeposit}
+              onChange={updateField}
+              className={inputClassName}
+              required
+            />
+          </label>
 
-            <label className="text-sm font-medium text-[#1f2328]" htmlFor="monthlyRent">
-              Monthly rent (₹)
-              <input
-                id="monthlyRent"
-                name="monthlyRent"
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.monthlyRent}
-                onChange={updateField}
-                className={inputClassName}
-                required
-              />
-            </label>
+          <fieldset className="text-sm font-medium text-[#1f2328]">
+            <legend>Rental tenure options</legend>
+            <div className="mt-3 flex flex-wrap gap-4">
+              {TENURE_OPTIONS.map((tenure) => (
+                <label key={tenure} className="flex items-center gap-2 text-sm font-normal">
+                  <input
+                    type="checkbox"
+                    checked={form.tenureOptions.includes(tenure)}
+                    onChange={() => toggleTenure(tenure)}
+                    className="h-4 w-4 accent-[#526b45]"
+                  />
+                  {tenure} months
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
-            <label className="text-sm font-medium text-[#1f2328]" htmlFor="securityDeposit">
-              Security deposit (₹)
-              <input
-                id="securityDeposit"
-                name="securityDeposit"
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.securityDeposit}
-                onChange={updateField}
-                className={inputClassName}
-                required
-              />
-            </label>
+          <label className="text-sm font-medium text-[#1f2328]" htmlFor="stock">
+            Stock quantity
+            <input
+              id="stock"
+              name="stock"
+              type="number"
+              min="0"
+              step="1"
+              value={form.stock}
+              onChange={updateField}
+              className={inputClassName}
+              required
+            />
+          </label>
 
-            <label className="text-sm font-medium text-[#1f2328]" htmlFor="tenureOptions">
-              Tenure options (months)
-              <input
-                id="tenureOptions"
-                name="tenureOptions"
-                value={form.tenureOptions}
-                onChange={updateField}
-                className={inputClassName}
-                placeholder="3, 6, 12"
-                required
-              />
-              <span className="mt-1 block text-xs font-normal text-[#77776d]">
-                Separate each option with a comma.
-              </span>
-            </label>
-
-            <label className="text-sm font-medium text-[#1f2328]" htmlFor="stock">
-              Available stock
-              <input
-                id="stock"
-                name="stock"
-                type="number"
-                min="0"
-                step="1"
-                value={form.stock}
-                onChange={updateField}
-                className={inputClassName}
-                required
-              />
-            </label>
-
-            <div className="sm:col-span-2">
-              <p className="text-sm font-medium text-[#1f2328]">Product images</p>
-              <label
-                htmlFor="product-images"
-                className="mt-1.5 flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#c9c7bd] bg-[#f8f7f4] px-5 py-7 text-center transition-colors hover:border-[#526b45] hover:bg-[#f3f4ef]"
-              >
+          <div className="sm:col-span-2">
+            <p className="text-sm font-medium text-[#1f2328]">
+              Images (1 to 3)
+            </p>
+            <p className="mt-1 text-xs text-[#77776d]">
+              The first image is the main product image.
+            </p>
+            <div>
+            <button
+              type="button"
+              onClick={() => imageInputRef.current?.click()}
+              disabled={form.images.length >= MAX_IMAGES}
+              className={`mt-2 flex flex-col items-center justify-center rounded-xl border border-dashed border-[#c9c7bd] bg-[#f8f7f4] px-5 py-7 text-center transition-colors ${
+                form.images.length >= MAX_IMAGES
+                  ? "w-full cursor-not-allowed opacity-60"
+                  : "w-full cursor-pointer hover:border-[#526b45] hover:bg-[#f3f4ef]"
+              }`}
+            >
                 <span className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#526b45]">
                   <ImagePlus size={20} />
                 </span>
                 <span className="text-sm font-medium text-[#1f2328]">
                   Choose images from your device
                 </span>
-                <span className="mt-1 text-xs text-[#77776d]">
-                  PNG, JPG, or WebP · up to 600 KB each · 650 KB total
-                </span>
-                <input
-                  id="product-images"
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={handleImageUpload}
-                  className="sr-only"
-                />
-              </label>
-
-              {form.images.length > 0 && (
-                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
-                  {form.images.map((image, index) => (
-                    <div
-                      key={`${index}-${image.slice(0, 24)}`}
-                      className="group relative aspect-square overflow-hidden rounded-lg border border-[#e8e6e0] bg-[#f8f7f4]"
-                    >
-                      <img
-                        src={image}
-                        alt={`Selected product image ${index + 1}`}
-                        className="h-full w-full object-cover"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeImage(index)}
-                        aria-label={`Remove selected image ${index + 1}`}
-                        className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-[#5b5f64] shadow-sm hover:text-[#ba1a1a]"
-                      >
-                        <X size={15} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <span className="mt-1 text-xs text-[#77776d]">
+                JPG, PNG, or WebP · up to 2 MB each · max 3 images total
+              </span>
+            </button>
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp"
+                multiple
+                onChange={handleImageUpload}
+                disabled={form.images.length >= MAX_IMAGES}
+                className="sr-only"
+              />
             </div>
 
-            <label className="flex items-center gap-2 text-sm text-[#1f2328] sm:col-span-2">
-              <input
-                name="isActive"
-                type="checkbox"
-                checked={form.isActive}
-                onChange={updateField}
-                className="h-4 w-4 accent-[#526b45]"
-              />
-              Product is active and available to rent
-            </label>
-          </section>
-
-          <div className="flex flex-col-reverse justify-end gap-2 border-t border-[#e8e6e0] pt-4 sm:flex-row">
-            <Link
-              to={basePath}
-              className="rounded-lg border border-[#e8e6e0] px-4 py-2.5 text-center text-sm font-medium text-[#1f2328] hover:bg-[#f8f7f4]"
-            >
-              Cancel
-            </Link>
-            <button
-              type="submit"
-              disabled={
-                isSubmitting ||
-                !categories.length ||
-                (!isEditing && !vendors.length)
-              }
-              className="rounded-lg bg-[#526b45] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#465b3b] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isSubmitting
-                ? "Saving…"
-                : isEditing
-                  ? "Save changes"
-                  : "Create product"}
-            </button>
+            {form.images.length > 0 && (
+              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {form.images.map((image, index) => (
+                  <div
+                    key={image.key}
+                    className="group relative aspect-square overflow-hidden rounded-lg border border-[#e8e6e0] bg-[#f8f7f4]"
+                  >
+                    <img
+                      src={image.preview}
+                      alt={`Product image ${index + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                    {index === 0 && (
+                      <span className="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-1 text-[10px] font-medium text-white">
+                        Main image
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => removeImage(index)}
+                      aria-label={`Remove image ${index + 1}`}
+                      className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-[#5b5f64] shadow-sm hover:text-[#ba1a1a]"
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
+
+          <label className="flex items-center gap-2 text-sm text-[#1f2328] sm:col-span-2">
+            <input
+              name="isActive"
+              type="checkbox"
+              checked={form.isActive}
+              onChange={updateField}
+              className="h-4 w-4 accent-[#526b45]"
+            />
+            Status: {form.isActive ? "Available" : "Unavailable"}
+          </label>
+        </section>
+
+        <div className="flex flex-col-reverse justify-end gap-2 border-t border-[#e8e6e0] pt-4 sm:flex-row">
+          <Link
+            to={basePath}
+            className="rounded-lg border border-[#e8e6e0] px-4 py-2.5 text-center text-sm font-medium text-[#1f2328] hover:bg-[#f8f7f4]"
+          >
+            Cancel
+          </Link>
+          <button
+            type="submit"
+            disabled={
+              isSubmitting ||
+              !categories.length ||
+              !isEditing
+            }
+            className="rounded-lg bg-[#526b45] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#465b3b] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSubmitting
+              ? "Saving…"
+              : isEditing
+                ? "Save changes"
+                : "Create product"}
+          </button>
+        </div>
       </form>
     </div>
   );

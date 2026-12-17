@@ -13,8 +13,16 @@ function mapProduct(product) {
   };
 }
 
+async function fetchProducts() {
+  const [activeData, pausedData] = await Promise.all([
+    productsApi.listMine({ status: "active" }),
+    productsApi.listMine({ status: "archived" }),
+  ]);
+  return [...activeData.products, ...pausedData.products].map(mapProduct);
+}
+
 function getAvailability(product) {
-  if (!product.isActive) return "Unavailable";
+  if (!product.isActive) return "Paused";
   return product.stock > 0 ? "Available" : "Out of stock";
 }
 
@@ -26,16 +34,14 @@ export default function ProductAvailability() {
   const [savingProductId, setSavingProductId] = useState("");
 
   const loadProducts = async () => {
-    const data = await productsApi.listMine();
-    setProducts(data.products.map(mapProduct));
+    setProducts(await fetchProducts());
   };
 
   useEffect(() => {
     let active = true;
-    productsApi
-      .listMine()
-      .then((data) => {
-        if (active) setProducts(data.products.map(mapProduct));
+    fetchProducts()
+      .then((loadedProducts) => {
+        if (active) setProducts(loadedProducts);
       })
       .catch((requestError) => {
         if (active) {
@@ -154,7 +160,7 @@ export default function ProductAvailability() {
 
   const availableCount = products.filter((product) => getAvailability(product) === "Available").length;
   const outOfStockCount = products.filter((product) => getAvailability(product) === "Out of stock").length;
-  const unavailableCount = products.filter((product) => getAvailability(product) === "Unavailable").length;
+  const pausedCount = products.filter((product) => getAvailability(product) === "Paused").length;
 
   return (
     <div className="flex flex-col gap-5 p-6">
@@ -174,7 +180,7 @@ export default function ProductAvailability() {
         {[
           { label: "Available", value: availableCount },
           { label: "Out of stock", value: outOfStockCount },
-          { label: "Paused listings", value: unavailableCount },
+          { label: "Paused listings", value: pausedCount },
         ].map((item) => (
           <article key={item.label} className="rounded-xl border border-[#e8e6e0] bg-white p-4">
             <p className="text-xs text-[#6b6f65]">{item.label}</p>

@@ -190,6 +190,7 @@ const options = {
           properties: {
             name: { type: "string" },
             type: { type: "string", enum: ["furniture", "appliance"] },
+            isActive: { type: "boolean" },
           },
         },
         Category: {
@@ -199,6 +200,7 @@ const options = {
               type: "object",
               properties: {
                 _id: { type: "string" },
+                isActive: { type: "boolean", default: true },
                 createdAt: { type: "string", format: "date-time" },
                 updatedAt: { type: "string", format: "date-time" },
               },
@@ -211,6 +213,7 @@ const options = {
             _id: { type: "string" },
             name: { type: "string" },
             type: { type: "string", enum: ["furniture", "appliance"] },
+            isActive: { type: "boolean" },
           },
         },
         VendorSummary: {
@@ -240,7 +243,7 @@ const options = {
         },
         ProductInput: {
           type: "object",
-          required: ["name", "category", "monthlyRent", "securityDeposit", "city"],
+          required: ["name", "category", "monthlyRent", "securityDeposit"],
           properties: {
             name: { type: "string" },
             description: { type: "string" },
@@ -250,10 +253,16 @@ const options = {
             },
             images: {
               type: "array",
+              maxItems: 3,
               items: {
                 type: "string",
-                description: "Image URL or data URL; uploads are not handled by this API.",
+                format: "binary",
+                description: "JPG, PNG, or WebP file, up to 2 MB.",
               },
+            },
+            imageOrder: {
+              type: "string",
+              description: "Optional JSON array describing the order of uploaded image indexes.",
             },
             monthlyRent: { type: "number", minimum: 0 },
             securityDeposit: { type: "number", minimum: 0 },
@@ -263,11 +272,11 @@ const options = {
               default: [3, 6, 12],
             },
             stock: { type: "number", minimum: 0, default: 0 },
-            city: { type: "string" },
+            city: { type: "string", default: "Mumbai" },
             isActive: { type: "boolean", default: true },
             vendor: {
               type: "string",
-              description: "Approved Vendor's MongoDB user ID. Required for Admin-created products; ignored for Vendors.",
+              description: "Optional approved Vendor's MongoDB user ID. Defaults to the signed-in user.",
             },
           },
         },
@@ -278,7 +287,19 @@ const options = {
             name: { type: "string" },
             description: { type: "string" },
             category: { type: "string", description: "MongoDB Category ID; categoryId is not accepted." },
-            images: { type: "array", items: { type: "string" } },
+            images: {
+              type: "array",
+              maxItems: 3,
+              items: {
+                type: "string",
+                format: "binary",
+                description: "JPG, PNG, or WebP file, up to 2 MB.",
+              },
+            },
+            imageOrder: {
+              type: "string",
+              description: "JSON array ordering existing image URLs and uploaded file indexes.",
+            },
             monthlyRent: { type: "number", minimum: 0 },
             securityDeposit: { type: "number", minimum: 0 },
             tenureOptions: { type: "array", items: { type: "number" } },

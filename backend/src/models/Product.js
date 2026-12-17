@@ -19,7 +19,7 @@ const productSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
-    city: { type: String, required: true, trim: true },
+    city: { type: String, required: true, trim: true, default: "Mumbai" },
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true }
