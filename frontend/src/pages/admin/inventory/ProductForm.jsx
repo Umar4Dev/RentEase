@@ -422,26 +422,26 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
               The first image is the main product image.
             </p>
             <div>
-            <button
-              type="button"
-              onClick={() => imageInputRef.current?.click()}
-              disabled={form.images.length >= MAX_IMAGES}
-              className={`mt-2 flex flex-col items-center justify-center rounded-xl border border-dashed border-[#c9c7bd] bg-[#f8f7f4] px-5 py-7 text-center transition-colors ${
-                form.images.length >= MAX_IMAGES
-                  ? "w-full cursor-not-allowed opacity-60"
-                  : "w-full cursor-pointer hover:border-[#526b45] hover:bg-[#f3f4ef]"
-              }`}
-            >
+              <button
+                type="button"
+                onClick={() => imageInputRef.current?.click()}
+                disabled={form.images.length >= MAX_IMAGES}
+                className={`mt-2 flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-[#c9c7bd] bg-[#f8f7f4] px-5 py-7 text-center transition-colors ${
+                  form.images.length >= MAX_IMAGES
+                    ? "cursor-not-allowed opacity-60"
+                    : "cursor-pointer hover:border-[#526b45] hover:bg-[#f3f4ef]"
+                }`}
+              >
                 <span className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#526b45]">
                   <ImagePlus size={20} />
                 </span>
                 <span className="text-sm font-medium text-[#1f2328]">
                   Choose images from your device
                 </span>
-              <span className="mt-1 text-xs text-[#77776d]">
-                JPG, PNG, or WebP · up to 2 MB each · max 3 images total
-              </span>
-            </button>
+                <span className="mt-1 text-xs text-[#77776d]">
+                  JPG, PNG, or WebP · up to 2 MB each · max 3 images total
+                </span>
+              </button>
               <input
                 ref={imageInputRef}
                 type="file"
@@ -454,11 +454,11 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
             </div>
 
             {form.images.length > 0 && (
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="mt-3 flex flex-wrap gap-3">
                 {form.images.map((image, index) => (
                   <div
                     key={image.key}
-                    className="group relative aspect-square overflow-hidden rounded-lg border border-[#e8e6e0] bg-[#f8f7f4]"
+                    className="group relative h-[200px] w-[200px] shrink-0 overflow-hidden rounded-lg border border-[#e8e6e0] bg-[#f8f7f4]"
                   >
                     <img
                       src={image.preview}
@@ -507,8 +507,7 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
             type="submit"
             disabled={
               isSubmitting ||
-              !categories.length ||
-              !isEditing
+              !categories.length
             }
             className="rounded-lg bg-[#526b45] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#465b3b] disabled:cursor-not-allowed disabled:opacity-60"
           >
