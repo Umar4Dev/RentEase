@@ -4,17 +4,13 @@ import AdminPageHeader from "../../components/admin/AdminPageHeader";
 import AdminStatusBadge from "../../components/admin/AdminStatusBadge";
 import AdminTable from "../../components/admin/AdminTable";
 import {
-  demoVendorName,
   getReturnRequests,
   returnStatuses,
   updateReturnRequestStatus,
 } from "../../data/adminData";
 
-export default function ReturnsAndDamages({ role = "admin" }) {
-  const isVendor = role === "vendor";
-  const [returns, setReturns] = useState(() =>
-    getReturnRequests(isVendor ? demoVendorName : undefined)
-  );
+export default function ReturnsAndDamages() {
+  const [returns, setReturns] = useState(() => getReturnRequests());
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
@@ -30,7 +26,7 @@ export default function ReturnsAndDamages({ role = "admin" }) {
 
   const changeStatus = (requestId, status) => {
     updateReturnRequestStatus(requestId, status);
-    setReturns(getReturnRequests(isVendor ? demoVendorName : undefined));
+    setReturns(getReturnRequests());
   };
 
   const columns = [
@@ -52,7 +48,7 @@ export default function ReturnsAndDamages({ role = "admin" }) {
         </div>
       ),
     },
-    ...(!isVendor ? [{ key: "vendor", header: "Vendor", width: "135px" }] : []),
+    { key: "vendor", header: "Vendor", width: "135px" },
     {
       key: "status",
       header: "Status",
@@ -86,9 +82,7 @@ export default function ReturnsAndDamages({ role = "admin" }) {
     <div className="flex flex-col gap-5 p-6">
       <AdminPageHeader
         title="Returns & damages"
-        description={isVendor
-          ? "Prepare pickups and record the condition of returned products."
-          : "Track return pickups, inspect item condition, and flag damage claims."}
+        description="Track return pickups, inspect item condition, and flag damage claims."
         count={`${returns.length} returns`}
       />
 

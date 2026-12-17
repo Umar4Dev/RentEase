@@ -13,7 +13,6 @@ import DeliverySchedules from "../pages/operations/DeliverySchedules";
 import MaintenanceRequests from "../pages/operations/MaintenanceRequests";
 import ProductAvailability from "../pages/operations/ProductAvailability";
 import ReturnsAndDamages from "../pages/operations/ReturnsAndDamages";
-import ManageVendorApplications from "../pages/admin/vendor-applications/ManageVendorApplications";
 
 export default function AdminRoutes() {
   return (
@@ -21,16 +20,15 @@ export default function AdminRoutes() {
       <Route element={<DashboardLayout role="admin" />}>
         <Route index element={<AdminDashboard />} />                      {/* /admin                    */}
         <Route path="users" element={<ManageUsers />} />                  {/* /admin/users              */}
-        <Route path="vendor-applications" element={<ManageVendorApplications />} />
         <Route path="inventory" element={<ManageInventory />} />          {/* /admin/inventory          */}
         <Route path="inventory/new" element={<ProductForm />} />          {/* /admin/inventory/new      */}
         <Route path="inventory/:productId/edit" element={<ProductForm />} /> {/* /admin/inventory/:id/edit */}
-        <Route path="availability" element={<ProductAvailability role="admin" />} />
+        <Route path="availability" element={<ProductAvailability />} />
         <Route path="orders" element={<ManageOrders />} />                {/* /admin/orders             */}
         <Route path="rentals" element={<ManageRentals />} />              {/* /admin/rentals            */}
-        <Route path="deliveries" element={<DeliverySchedules role="admin" />} />
-        <Route path="maintenance" element={<MaintenanceRequests role="admin" />} />
-        <Route path="returns" element={<ReturnsAndDamages role="admin" />} />
+        <Route path="deliveries" element={<DeliverySchedules />} />
+        <Route path="maintenance" element={<MaintenanceRequests />} />
+        <Route path="returns" element={<ReturnsAndDamages />} />
         <Route path="disputes" element={<ManageDisputes />} />            {/* /admin/disputes           */}
         <Route path="service-areas" element={<ManageServiceAreas />} />   {/* /admin/service-areas      */}
         <Route path="reports" element={<Reports />} />                    {/* /admin/reports            */}

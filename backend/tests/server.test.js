@@ -79,11 +79,15 @@ test("private portal APIs reject requests without a token", async (t) => {
 
   const baseUrl = `http://127.0.0.1:${server.address().port}/api`;
   for (const route of [
-    "/vendor-applications/me",
     "/products/mine",
     "/admin/users",
   ]) {
     const response = await fetch(`${baseUrl}${route}`);
     assert.equal(response.status, 401, `${route} should require sign-in`);
   }
+
+  const disabledVendorApplicationsResponse = await fetch(
+    `${baseUrl}/vendor-applications/me`,
+  );
+  assert.equal(disabledVendorApplicationsResponse.status, 404);
 });

@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
 import { Eye, EyeOff, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 
@@ -260,12 +259,6 @@ function LoginForm({
           >
             Create account
           </button>
-        </p>
-        <p className="text-center text-xs text-muted">
-          Want to sell or rent out products?{" "}
-          <Link to="/vendor/apply" className="font-semibold text-primary hover:underline">
-            Become a vendor
-          </Link>
         </p>
         <p className="text-center text-xs text-muted">
           By continuing, you agree to our{" "}

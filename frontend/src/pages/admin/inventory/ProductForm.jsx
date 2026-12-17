@@ -68,9 +68,8 @@ function getFormValues(product) {
 export default function ProductForm({ basePath = "/admin/inventory" }) {
   const { productId } = useParams();
   const navigate = useNavigate();
-  const isVendor = basePath.startsWith("/vendor");
   const isEditing = Boolean(productId);
-  const backLabel = isVendor ? "Back to my products" : "Back to inventory";
+  const backLabel = "Back to inventory";
   const [form, setForm] = useState(() => getFormValues(null));
   const [categories, setCategories] = useState([]);
   const [vendors, setVendors] = useState([]);
@@ -84,7 +83,7 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
     const productRequest = isEditing
       ? productsApi.getMineById(productId)
       : Promise.resolve(null);
-    const vendorRequest = !isVendor && !isEditing
+    const vendorRequest = !isEditing
       ? adminUsersApi.list()
       : Promise.resolve(null);
 
@@ -116,7 +115,7 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
     return () => {
       active = false;
     };
-  }, [isEditing, isVendor, productId]);
+  }, [isEditing, productId]);
 
   const updateField = (event) => {
     const { name, value, type, checked } = event.target;
@@ -203,7 +202,7 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
       isActive: form.isActive,
     };
 
-    if (!isVendor && !isEditing && !productData.vendor) {
+    if (!isEditing && !productData.vendor) {
       setError("Choose a vendor for this product.");
       return;
     }
@@ -221,7 +220,7 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
         stock: productData.stock,
         images: productData.images,
         isActive: productData.isActive,
-        ...(!isVendor && !isEditing ? { vendor: productData.vendor } : {}),
+        ...(!isEditing ? { vendor: productData.vendor } : {}),
       };
       if (isEditing) {
         await productsApi.update(productId, payload);
@@ -336,7 +335,7 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
               </select>
             </label>
 
-            {!isVendor && !isEditing && (
+            {!isEditing && (
               <label className="text-sm font-medium text-[#1f2328]" htmlFor="vendorId">
                 Product vendor
                 <select
@@ -506,7 +505,7 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
               disabled={
                 isSubmitting ||
                 !categories.length ||
-                (!isVendor && !isEditing && !vendors.length)
+                (!isEditing && !vendors.length)
               }
               className="rounded-lg bg-[#526b45] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#465b3b] disabled:cursor-not-allowed disabled:opacity-60"
             >

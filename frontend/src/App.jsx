@@ -1,13 +1,10 @@
-import { Routes, Route } from "react-router-dom";
+import { Navigate, Routes, Route } from "react-router-dom";
 
 import UserRoutes from "./routes/UserRoutes";
 import AdminRoutes from "./routes/AdminRoutes";
-import VendorRoutes from "./routes/VendorRoutes";
 import PortalLogin from "./pages/portal-auth/PortalLogin";
 import PortalProtectedRoute from "./components/common/PortalProtectedRoute";
 import { PortalAuthProvider } from "./context/PortalAuthContext";
-import UserLayout from "./layouts/UserLayout";
-import VendorApplication from "./pages/vendor/VendorApplication";
 import { ResetPasswordPage } from "./pages/auth/AuthActionPages";
 
 export default function App() {
@@ -15,16 +12,7 @@ export default function App() {
     <PortalAuthProvider>
       <Routes>
         <Route path="/reset-password" element={<ResetPasswordPage />} />
-        <Route
-          path="/vendor/apply"
-          element={
-            <UserLayout>
-              <VendorApplication />
-            </UserLayout>
-          }
-        />
-        <Route path="/admin/login" element={<PortalLogin role="admin" />} />
-        <Route path="/vendor/login" element={<PortalLogin role="vendor" />} />
+        <Route path="/admin/login" element={<PortalLogin />} />
         <Route
           path="/admin/*"
           element={
@@ -33,14 +21,7 @@ export default function App() {
             </PortalProtectedRoute>
           }
         />
-        <Route
-          path="/vendor/*"
-          element={
-            <PortalProtectedRoute role="vendor">
-              <VendorRoutes />
-            </PortalProtectedRoute>
-          }
-        />
+        <Route path="/vendor/*" element={<Navigate to="/" replace />} />
         <Route path="/*" element={<UserRoutes />} />
       </Routes>
     </PortalAuthProvider>

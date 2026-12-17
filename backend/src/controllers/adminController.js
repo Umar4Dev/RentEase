@@ -1,5 +1,4 @@
 import User from "../models/User.js";
-import VendorApplication from "../models/VendorApplication.js";
 import AuditLog from "../models/AuditLog.js";
 import { getUserRoles } from "../utils/userRoles.js";
 
@@ -91,7 +90,7 @@ export const updateUserStatus = async (req, res) => {
 
 export const updateUserRoles = async (req, res) => {
   const { roles } = req.body || {};
-  const allowedRoles = ["user", "vendor", "admin"];
+  const allowedRoles = ["user", "admin"];
   if (
     !Array.isArray(roles) ||
     roles.length === 0 ||
@@ -99,7 +98,7 @@ export const updateUserRoles = async (req, res) => {
   ) {
     return res.status(400).json({
       success: false,
-      message: "Choose one or more valid roles: user, vendor or admin",
+      message: "Choose one or more valid roles: user or admin",
     });
   }
 
@@ -117,20 +116,6 @@ export const updateUserRoles = async (req, res) => {
 
   const previousRoles = [...getUserRoles(user)].sort();
   const nextRoles = [...new Set(roles)];
-  if (nextRoles.includes("vendor")) {
-    const approvedApplication = await VendorApplication.findOne({
-      user: user._id,
-      status: "approved",
-    });
-    if (!approvedApplication) {
-      return res.status(409).json({
-        success: false,
-        message: "Approve a Vendor application before granting Vendor access",
-      });
-    }
-    if (!nextRoles.includes("user")) nextRoles.push("user");
-  }
-
   user.roles = nextRoles;
   user.role = nextRoles.includes("admin")
     ? "admin"

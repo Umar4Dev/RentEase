@@ -19,8 +19,7 @@ const mapRequest = (request) => ({
   reported: new Date(request.createdAt).toLocaleDateString("en-IN"),
 });
 
-export default function MaintenanceRequests({ role = "admin" }) {
-  const isVendor = role === "vendor";
+export default function MaintenanceRequests() {
   const [requests, setRequests] = useState([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -132,9 +131,7 @@ export default function MaintenanceRequests({ role = "admin" }) {
     <div className="flex flex-col gap-5 p-6">
       <AdminPageHeader
         title="Maintenance requests"
-        description={isVendor
-          ? "Review and update maintenance requests for your products."
-          : "Monitor reported product issues and maintenance progress."}
+        description="Monitor reported product issues and maintenance progress."
         count={`${requests.length} requests`}
       />
 

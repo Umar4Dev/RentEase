@@ -6,7 +6,7 @@ const options = {
     info: {
       title: "RentEase API",
       version: "1.0.0",
-      description: "API documentation for the RentEase Customer, Vendor and Admin portals.",
+      description: "API documentation for the RentEase Customer and Admin portals.",
     },
     servers: [
       {
@@ -22,7 +22,6 @@ const options = {
       { name: "Maintenance", description: "Customer requests and Admin/Vendor work" },
       { name: "Products", description: "Inventory and public product browsing" },
       { name: "Rentals", description: "Customer rental lifecycle and Admin updates" },
-      { name: "Vendor Applications", description: "Vendor onboarding and Admin review" },
     ],
     components: {
       securitySchemes: {
@@ -347,91 +346,6 @@ const options = {
             product: { $ref: "#/components/schemas/Product" },
           },
         },
-        VendorApplicationInput: {
-          type: "object",
-          required: ["businessName", "phone", "city"],
-          properties: {
-            businessName: { type: "string", maxLength: 120 },
-            phone: { type: "string", maxLength: 30 },
-            city: { type: "string", maxLength: 80 },
-            message: { type: "string", maxLength: 1000 },
-          },
-        },
-        VendorApplicationDecisionInput: {
-          type: "object",
-          required: ["status"],
-          properties: {
-            status: { type: "string", enum: ["approved", "rejected"] },
-            decisionNote: { type: "string", maxLength: 1000 },
-          },
-        },
-        VendorApplicationUserSummary: {
-          type: "object",
-          properties: {
-            _id: { type: "string" },
-            name: { type: "string" },
-            email: { type: "string", format: "email" },
-            phone: { type: "string" },
-          },
-        },
-        VendorApplicationReviewerSummary: {
-          type: "object",
-          properties: {
-            _id: { type: "string" },
-            name: { type: "string" },
-            email: { type: "string", format: "email" },
-          },
-        },
-        VendorApplication: {
-          type: "object",
-          properties: {
-            _id: { type: "string" },
-            user: {
-              oneOf: [
-                { type: "string" },
-                { $ref: "#/components/schemas/VendorApplicationUserSummary" },
-              ],
-            },
-            businessName: { type: "string" },
-            phone: { type: "string" },
-            city: { type: "string" },
-            message: { type: "string" },
-            status: { type: "string", enum: ["pending", "approved", "rejected"] },
-            decisionNote: { type: "string" },
-            reviewedBy: {
-              oneOf: [
-                { type: "string" },
-                { $ref: "#/components/schemas/VendorApplicationReviewerSummary" },
-                { type: "object", nullable: true },
-              ],
-            },
-            reviewedAt: { type: "string", format: "date-time" },
-            createdAt: { type: "string", format: "date-time" },
-          },
-        },
-        VendorApplicationResponse: {
-          type: "object",
-          properties: {
-            success: { type: "boolean", example: true },
-            application: {
-              oneOf: [
-                { $ref: "#/components/schemas/VendorApplication" },
-                { type: "object", nullable: true },
-              ],
-            },
-          },
-        },
-        VendorApplicationListResponse: {
-          type: "object",
-          properties: {
-            success: { type: "boolean", example: true },
-            count: { type: "integer" },
-            applications: {
-              type: "array",
-              items: { $ref: "#/components/schemas/VendorApplication" },
-            },
-          },
-        },
         RentalItemInput: {
           type: "object",
           required: ["product", "tenureMonths"],
@@ -642,7 +556,7 @@ const options = {
               type: "array",
               minItems: 1,
               example: ["admin"],
-              items: { type: "string", enum: ["user", "vendor", "admin"] },
+              items: { type: "string", enum: ["user", "admin"] },
             },
           },
         },
@@ -686,7 +600,15 @@ const options = {
       },
     },
   },
-  apis: ["./src/routes/*.js", "./src/server.js"],
+  apis: [
+    "./src/routes/adminRoutes.js",
+    "./src/routes/authRoutes.js",
+    "./src/routes/categoryRoutes.js",
+    "./src/routes/maintenanceRoutes.js",
+    "./src/routes/productRoutes.js",
+    "./src/routes/rentalRoutes.js",
+    "./src/server.js",
+  ],
 };
 
 export default swaggerJsdoc(options);

@@ -17,7 +17,6 @@ import { protect } from "../src/middleware/auth.js";
 import AuditLog from "../src/models/AuditLog.js";
 import RefreshSession from "../src/models/RefreshSession.js";
 import User from "../src/models/User.js";
-import VendorApplication from "../src/models/VendorApplication.js";
 import { emailProvider } from "../src/services/emailProvider.js";
 import { hashToken } from "../src/utils/authTokens.js";
 import swaggerSpec from "../src/swagger.js";
@@ -367,6 +366,8 @@ test("Swagger includes active auth flows at their mounted API paths", () => {
   }
   assert.equal(swaggerSpec.paths["/api/auth/verify-email"], undefined);
   assert.equal(swaggerSpec.paths["/api/auth/resend-verification"], undefined);
+  assert.equal(swaggerSpec.paths["/api/vendor-applications"], undefined);
+  assert.equal(swaggerSpec.components.schemas.VendorApplicationInput, undefined);
   assert.deepEqual(swaggerSpec.components.securitySchemes.bearerAuth, {
     type: "http",
     scheme: "bearer",
@@ -382,8 +383,6 @@ test("admin role and status changes create audit records", async (t) => {
   stub(t, AuditLog, "create", async (record) => {
     auditRecords.push(record);
   });
-  stub(t, VendorApplication, "findOne", async () => null);
-
   const rolesResponse = makeResponse();
   await updateUserRoles(
     { body: { roles: ["admin"] }, params: { id: target._id }, user: actor },
@@ -393,6 +392,14 @@ test("admin role and status changes create audit records", async (t) => {
   assert.equal(auditRecords[0].action, "user.roles.changed");
   assert.deepEqual(auditRecords[0].before.roles, ["user"]);
   assert.deepEqual(auditRecords[0].after.roles, ["admin"]);
+
+  const vendorRoleResponse = makeResponse();
+  await updateUserRoles(
+    { body: { roles: ["vendor"] }, params: { id: target._id }, user: actor },
+    vendorRoleResponse,
+  );
+  assert.equal(vendorRoleResponse.statusCode, 400);
+  assert.deepEqual(target.roles, ["admin"]);
 
   target.status = "active";
   const statusResponse = makeResponse();

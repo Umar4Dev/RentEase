@@ -10,12 +10,6 @@ const portalDemoAccounts = {
     name: "RentEase Admin",
     role: "admin",
   },
-  vendor: {
-    email: "vendor@gmail.com",
-    password: "12345",
-    name: "Rohan Kulkarni",
-    role: "vendor",
-  },
 };
 
 const PortalAuthContext = createContext(null);
@@ -32,19 +26,18 @@ export function PortalAuthProvider({ children }) {
 
   const portalUser = isMockState ? mockUser : user;
 
-  const loginPortal = async (role, email, password) => {
+  const loginPortal = async (email, password) => {
     if (isMockState) {
-      const account = portalDemoAccounts[role];
+      const account = portalDemoAccounts.admin;
       if (
-        !account ||
         email.trim().toLowerCase() !== account.email ||
         password !== account.password
       ) {
-        throw new Error(`Incorrect email or password for the ${role} portal.`);
+        throw new Error("Incorrect email or password for the admin portal.");
       }
 
       const demoUser = {
-        id: `demo-${role}`,
+        id: "demo-admin",
         name: account.name,
         email: account.email,
         role: account.role,
@@ -55,7 +48,7 @@ export function PortalAuthProvider({ children }) {
       return demoUser;
     }
 
-    return login(email, password, role);
+    return login(email, password, "admin");
   };
 
   const logoutPortal = async () => {

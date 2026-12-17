@@ -1,29 +1,17 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, ShieldCheck, Store } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { usePortalAuth } from "../../context/PortalAuthContext";
 
-const portalContent = {
-  admin: {
-    label: "Admin",
-    title: "Manage RentEase",
-    description: "Manage users, inventory, rentals, claims, service areas, and reports.",
-    icon: ShieldCheck,
-    alternate: "Vendor sign in",
-    alternatePath: "/vendor/login",
-  },
-  vendor: {
-    label: "Vendor",
-    title: "Manage your business",
-    description: "Manage products, pricing, availability, delivery schedules, and returns.",
-    icon: Store,
-    alternate: "Admin sign in",
-    alternatePath: "/admin/login",
-  },
+const adminContent = {
+  label: "Admin",
+  title: "Manage RentEase",
+  description: "Manage users, inventory, rentals, claims, service areas, and reports.",
+  icon: ShieldCheck,
 };
 
-export default function PortalLogin({ role }) {
-  const content = portalContent[role];
+export default function PortalLogin() {
+  const content = adminContent;
   const Icon = content.icon;
   const { loginPortal, isMockState } = usePortalAuth();
   const navigate = useNavigate();
@@ -39,9 +27,9 @@ export default function PortalLogin({ role }) {
     setIsSubmitting(true);
 
     try {
-      await loginPortal(role, email, password);
+      await loginPortal(email, password);
       const requestedPath = location.state?.from?.pathname;
-      const portalPath = `/${role}`;
+      const portalPath = "/admin";
       const destination = requestedPath?.startsWith(`${portalPath}/`)
         ? requestedPath
         : portalPath;
@@ -78,7 +66,7 @@ export default function PortalLogin({ role }) {
 
               {isMockState && (
               <p className="mt-4 rounded-lg border border-[#d9e3d2] bg-[#f3f7f0] px-3 py-2 text-xs leading-5 text-[#465b3b]">
-                Demo mode is on. Use {role === "admin" ? "admin@gmail.com" : "vendor@gmail.com"} with password 12345.
+                Demo mode is on. Use admin@gmail.com with password 12345.
               </p>
               )}
 
@@ -120,18 +108,12 @@ export default function PortalLogin({ role }) {
                   disabled={isSubmitting}
                   className="mt-1 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#526b45] px-4 text-sm font-medium text-white transition hover:bg-[#465b3b] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Sign in to {content.label}
+                  Sign in to Admin
                   <ArrowRight size={16} />
                 </button>
               </form>
 
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-                <Link
-                  to={content.alternatePath}
-                  className="text-xs font-medium text-[#526b45] hover:underline"
-                >
-                  {content.alternate}
-                </Link>
+              <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
                 <Link to="/" className="text-xs text-[#77776d] hover:underline">
                   Customer portal
                 </Link>
@@ -172,16 +154,14 @@ export default function PortalLogin({ role }) {
               <div className="max-w-lg">
                 <p className="text-sm font-medium text-white/75">A clearer way to manage every rental</p>
                 <h2 className="mt-3 text-4xl font-semibold leading-tight xl:text-5xl">
-                  {role === "admin" ? "The whole operation, in one view." : "Your inventory. Your workflow."}
+                  The whole operation, in one view.
                 </h2>
                 <p className="mt-4 max-w-md text-sm leading-6 text-white/75">
-                  {role === "admin"
-                    ? "Keep users, products, service areas, orders, and claims moving together."
-                    : "Keep products, availability, deliveries, and returns organized in one place."}
+                  Keep users, products, service areas, orders, and claims moving together.
                 </p>
               </div>
               <div className="flex items-center justify-between border-t border-white/20 pt-4 text-[11px] text-white/65">
-                <span>Admin & vendor workspace</span>
+                <span>Admin workspace</span>
                 <span>RentEase · 2026</span>
               </div>
             </div>

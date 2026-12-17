@@ -12,7 +12,7 @@ import categoryRoutes from "./routes/categoryRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
 import rentalRoutes from "./routes/rentalRoutes.js";
 import maintenanceRoutes from "./routes/maintenanceRoutes.js";
-import vendorApplicationRoutes from "./routes/vendorApplicationRoutes.js";
+// import vendorApplicationRoutes from "./routes/vendorApplicationRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 
 dotenv.config();
@@ -33,7 +33,8 @@ app.use("/api/categories", categoryRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/rentals", rentalRoutes);
 app.use("/api/maintenance", maintenanceRoutes);
-app.use("/api/vendor-applications", vendorApplicationRoutes);
+// Vendor Applications are disabled for now; keep this mount for later restoration.
+// app.use("/api/vendor-applications", vendorApplicationRoutes);
 app.use("/api/admin", adminRoutes);
 
 /**

@@ -29,7 +29,6 @@ src/
       products.js
       rentals.js
       maintenance.js
-      vendorApplications.js
       adminUsers.js
   components/                  Reusable UI grouped by portal/feature
   context/                     Shared client state and session providers
@@ -81,19 +80,21 @@ Role checks and request/response fields are enforced by the backend; see its
 |---|---|
 | `api/modules/auth.js` | Register, login/logout, refresh, current profile, and password reset under `/auth/*` |
 | `api/modules/categories.js` | `GET`/`POST /categories`; `PATCH`/`DELETE /categories/:id` |
-| `api/modules/products.js` | Browse/detail, vendor inventory, create/update, availability, and archive under `/products/*` |
+| `api/modules/products.js` | Browse/detail, Admin inventory, create/update, availability, and archive under `/products/*` |
 | `api/modules/rentals.js` | Checkout, customer/admin lists, detail, cancel, extend, and status under `/rentals/*` |
-| `api/modules/maintenance.js` | Create, customer/admin/vendor lists, and status updates under `/maintenance/*` |
-| `api/modules/vendorApplications.js` | Apply, get own application, admin list, and review under `/vendor-applications/*` |
-| `api/modules/adminUsers.js` | List users and update roles/status under `/admin/users/*` |
+| `api/modules/maintenance.js` | Create, customer/Admin lists, and status updates under `/maintenance/*` |
+| `api/modules/adminUsers.js` | List users and update Customer/Admin roles or status under `/admin/users/*` |
+
+Vendor applications and the Vendor portal are disabled for now. Their frontend
+source files are preserved under `_old_vendor/` for later restoration.
 
 When integrating a screen, add or reuse a function in its module, then call that
 function from the page/context. Keep endpoint changes aligned with the backend
 route file for that module.
 
 The current UI integrations cover public product browsing/details, customer
-checkout and rental history, maintenance requests, vendor applications and
-reviews, inventory and availability, and Admin user management. Orders,
+checkout and rental history, maintenance requests, inventory and availability,
+and Admin user management. Orders,
 delivery schedules, return inspections, disputes, service areas, reports, and
 payments remain UI-only because the backend does not expose those endpoints yet.
 

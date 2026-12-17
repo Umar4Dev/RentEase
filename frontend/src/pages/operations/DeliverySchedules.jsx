@@ -29,12 +29,9 @@ function formatScheduledTime(value) {
     : date.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 }
 
-export default function DeliverySchedules({ role = "admin" }) {
-  const isVendor = role === "vendor";
+export default function DeliverySchedules() {
   const vendors = getAdminVendors();
-  const [schedules, setSchedules] = useState(() =>
-    getDeliverySchedules(isVendor ? demoVendorName : undefined)
-  );
+  const [schedules, setSchedules] = useState(() => getDeliverySchedules());
   const [scheduleForm, setScheduleForm] = useState(createEmptyForm);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
@@ -54,7 +51,7 @@ export default function DeliverySchedules({ role = "admin" }) {
 
   const changeStatus = (scheduleId, status) => {
     updateDeliveryScheduleStatus(scheduleId, status);
-    setSchedules(getDeliverySchedules(isVendor ? demoVendorName : undefined));
+    setSchedules(getDeliverySchedules());
   };
 
   const addSchedule = (event) => {
@@ -66,9 +63,9 @@ export default function DeliverySchedules({ role = "admin" }) {
       city: scheduleForm.city.trim(),
       address: scheduleForm.address.trim(),
       scheduledFor: formatScheduledTime(scheduleForm.scheduledAt),
-      vendor: isVendor ? demoVendorName : scheduleForm.vendor,
+      vendor: scheduleForm.vendor,
     });
-    setSchedules(getDeliverySchedules(isVendor ? demoVendorName : undefined));
+    setSchedules(getDeliverySchedules());
     setScheduleForm(createEmptyForm());
   };
 
@@ -93,7 +90,7 @@ export default function DeliverySchedules({ role = "admin" }) {
         </div>
       ),
     },
-    ...(!isVendor ? [{ key: "vendor", header: "Vendor", width: "140px" }] : []),
+    { key: "vendor", header: "Vendor", width: "140px" },
     {
       key: "scheduledFor",
       header: "Scheduled for",
@@ -134,9 +131,7 @@ export default function DeliverySchedules({ role = "admin" }) {
     <div className="flex flex-col gap-5 p-6">
       <AdminPageHeader
         title="Delivery & pickup schedules"
-        description={isVendor
-          ? "Review and update your assigned deliveries and pickups."
-          : "Coordinate delivery and pickup schedules across service areas."}
+        description="Coordinate delivery and pickup schedules across service areas."
         count={`${schedules.length} schedules`}
       />
 
@@ -176,18 +171,16 @@ export default function DeliverySchedules({ role = "admin" }) {
               placeholder="Product name"
             />
           </label>
-          {!isVendor && (
-            <label className="text-[11px] font-medium text-[#55594f]">
-              Vendor
-              <select
-                value={scheduleForm.vendor}
-                onChange={(event) => setScheduleForm({ ...scheduleForm, vendor: event.target.value })}
-                className="mt-1 h-9 w-full rounded-lg border border-[#e8e6e0] bg-white px-2 text-xs"
-              >
-                {vendors.map((vendor) => <option key={vendor} value={vendor}>{vendor}</option>)}
-              </select>
-            </label>
-          )}
+          <label className="text-[11px] font-medium text-[#55594f]">
+            Vendor
+            <select
+              value={scheduleForm.vendor}
+              onChange={(event) => setScheduleForm({ ...scheduleForm, vendor: event.target.value })}
+              className="mt-1 h-9 w-full rounded-lg border border-[#e8e6e0] bg-white px-2 text-xs"
+            >
+              {vendors.map((vendor) => <option key={vendor} value={vendor}>{vendor}</option>)}
+            </select>
+          </label>
           <label className="text-[11px] font-medium text-[#55594f]">
             City
             <input

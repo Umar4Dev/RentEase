@@ -7,7 +7,7 @@ import { adminUsersApi } from "../../../api/modules/adminUsers";
 import { useAuth } from "../../../context/AuthContext";
 
 const roleLabels = { user: "Customer", vendor: "Vendor", admin: "Admin" };
-const roleValues = { Customer: "user", Vendor: "vendor", Admin: "admin" };
+const roleValues = { Customer: "user", Admin: "admin" };
 
 const toAdminUser = (user) => {
   const mappedUser = { ...user };
@@ -149,19 +149,20 @@ export default function ManageUsers() {
       key: "role",
       header: "Role",
       width: "115px",
-      render: (user) => (
-        <select
-          value={user.role}
-          onChange={(event) => changeRole(user.id, event.target.value)}
-          disabled={savingUserId === user.id || currentUser?.id === user.id}
-          aria-label={`Change role for ${user.name}`}
-          className="h-8 rounded-md border border-[#e8e6e0] bg-white px-2 text-[11px] text-[#1f2328]"
-        >
-          <option value="Customer">Customer</option>
-          <option value="Vendor">Vendor</option>
-          <option value="Admin">Admin</option>
-        </select>
-      ),
+      render: (user) => user.role === "Vendor" ? (
+          <span className="text-[11px] text-[#5b5f64]">Vendor</span>
+        ) : (
+          <select
+            value={user.role}
+            onChange={(event) => changeRole(user.id, event.target.value)}
+            disabled={savingUserId === user.id || currentUser?.id === user.id}
+            aria-label={`Change role for ${user.name}`}
+            className="h-8 rounded-md border border-[#e8e6e0] bg-white px-2 text-[11px] text-[#1f2328]"
+          >
+            <option value="Customer">Customer</option>
+            <option value="Admin">Admin</option>
+          </select>
+        ),
     },
     { key: "joined", header: "Joined", width: "120px", cellClassName: "text-[#6b6f65]" },
     { key: "rentals", header: "Rentals", width: "85px" },
@@ -203,7 +204,7 @@ export default function ManageUsers() {
     <div className="flex flex-col gap-5 p-6">
       <AdminPageHeader
         title="Manage users"
-        description="Review customer and vendor accounts and manage access."
+        description="Review customer, existing vendor, and admin accounts; manage access."
         count={`${users.length} total`}
       />
 

@@ -1,6 +1,7 @@
 # RentEase Backend
 
-This folder contains the first APIs for the Customer, Vendor, and Admin portals. All three portals use the same database.
+This folder contains APIs for the Customer and Admin portals. Existing Vendor
+roles and product ownership data are retained for future re-enablement.
 
 ## Folder guide
 
@@ -36,7 +37,7 @@ All endpoints start with `/api`. The first path segment tells you which module h
 | Module | What it handles | Main path |
 |---|---|---|
 | Auth (`/api/auth`) | Register, sign in, and get the signed-in profile | Customer, Vendor, Admin |
-| Vendor Applications (`/api/vendor-applications`) | Apply for Vendor access and review applications | Customer, Admin |
+| Vendor Applications | Disabled for now; source files are retained for later re-enablement | — |
 | Categories (`/api/categories`) | Read and manage product categories | Public, Admin |
 | Products (`/api/products`) | Browse products and manage inventory | Public, Vendor, Admin |
 | Rentals (`/api/rentals`) | Checkout, rental history, cancellation, extension, and status | Customer, Admin |
@@ -50,10 +51,6 @@ All endpoints start with `/api`. The first path segment tells you which module h
 | Auth | `POST /api/auth/register` | Create a Customer account |
 | Auth | `POST /api/auth/login` | Sign in |
 | Auth | `GET /api/auth/me` | Check who is signed in |
-| Vendor Applications | `POST /api/vendor-applications` | Customer applies to become a Vendor |
-| Vendor Applications | `GET /api/vendor-applications/me` | Applicant checks their application |
-| Vendor Applications | `GET /api/vendor-applications?status=pending` | Admin lists applications |
-| Vendor Applications | `PATCH /api/vendor-applications/:id` | Admin approves or rejects |
 | Categories | `GET /api/categories` | List product categories |
 | Categories | `POST /api/categories` | Admin creates categories |
 | Products | `GET /api/products`, `GET /api/products/:id` | Public product browsing |
@@ -86,18 +83,18 @@ Content-Type: application/json
 { "roles": ["admin"] }
 ```
 
-Only `customer`, `vendor`, and `admin` are assignable roles. An Admin cannot change their own roles. A user must have an approved Vendor application before the Vendor role can be assigned.
+Only Customer and Admin roles can be assigned through the Admin user-role endpoint. Vendor role assignments are disabled; existing Vendor roles and product ownership links are retained. An Admin cannot change their own roles.
 
 For private APIs, send the login token in this header: `Authorization: Bearer <token>`.
 
 This first API set does **not** yet include a saved server-side cart, separate Orders collection, delivery schedules, return inspections, disputes, service areas, reports, or payments. Checkout currently sends cart items directly to `POST /rentals`. Add those modules after this first flow is tested.
 
-The frontend is connected to these APIs for sign-in, product browsing, vendor applications, inventory, rentals, maintenance, and Admin user management. Orders, delivery schedules, return inspections, disputes, service areas, reports, and payments do not yet have backend endpoints; their related screens remain UI-only until those APIs are implemented.
+The Vendor Applications API is not mounted and is marked disabled for now. Its controller, model, and route source files remain in place. The frontend is connected to the active APIs for sign-in, product browsing, inventory, rentals, maintenance, and Admin user management. Orders, delivery schedules, return inspections, disputes, service areas, reports, and payments do not yet have backend endpoints; their related screens remain UI-only until those APIs are implemented.
 
 ## First build order
 
 1. Sign in and account roles.
-2. Vendor application and Admin approval.
+2. Admin user management and Customer/Admin role assignment.
 3. Product inventory and public product browsing.
 4. Customer checkout and rental history.
 5. Maintenance and Admin user views.

@@ -18,8 +18,7 @@ function getAvailability(product) {
   return product.stock > 0 ? "Available" : "Out of stock";
 }
 
-export default function ProductAvailability({ role = "admin" }) {
-  const isVendor = role === "vendor";
+export default function ProductAvailability() {
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
@@ -161,9 +160,7 @@ export default function ProductAvailability({ role = "admin" }) {
     <div className="flex flex-col gap-5 p-6">
       <AdminPageHeader
         title="Product availability"
-        description={isVendor
-          ? "Adjust stock levels and pause or reactivate your listings."
-          : "Review stock levels and listing availability across the inventory."}
+        description="Review stock levels and listing availability across the inventory."
         count={`${products.length} products`}
       />
 

@@ -45,8 +45,6 @@ function FilterSelect({ value, onChange, options, allLabel }) {
 }
 
 export default function ManageInventory({ basePath = "/admin/inventory", title = "Inventory" }) {
-  const isVendor = basePath.startsWith("/vendor");
-  const availabilityPath = isVendor ? "/vendor/availability" : "/admin/availability";
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
@@ -242,7 +240,7 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
 
         <div className="flex items-center gap-2">
           <Link
-            to={availabilityPath}
+            to="/admin/availability"
             className="inline-flex items-center rounded-lg border border-[#e8e6e0] px-3 py-2 text-[12px] font-medium text-[#414b32] hover:bg-[#f8f7f4]"
           >
             Manage availability
