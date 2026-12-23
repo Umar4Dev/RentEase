@@ -9,7 +9,7 @@ export default function Home() {
   const productsData = usePublicProducts();
 
   return (
-    <div className="flex flex-col overflow-x-hidden bg-white">
+    <div className="flex flex-col overflow-x-hidden bg-white pt-[72px]">
       {/* Editorial Hero Section */}
       <HeroSection />
 

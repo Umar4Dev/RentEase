@@ -3,14 +3,15 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   ChevronDown,
-  Home as HomeIcon,
   Search,
-  ShoppingCart,
+  ShoppingBag,
   LogIn,
   LogOut,
   Menu,
   X,
-  User,
+  UserRound,
+  Package,
+  Receipt,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { AUTH_REQUIRED_EVENT } from "../../utils/authPrompt";
@@ -19,13 +20,13 @@ import { useCart } from "../../context/CartContext";
 
 const links = [
   { to: "/", label: "Home", end: true },
-  { to: "/shop", label: "Explore" },
+  { to: "/shop", label: "Shop" },
   { to: "/shop?category=furniture", label: "Furniture" },
   { to: "/shop?category=appliances", label: "Appliances" },
   { href: "/#how-it-works", label: "How It Works" },
 ];
 
-export default function UserNavbar({ cartCount = 0, overlay = false }) {
+export default function UserNavbar() {
   const [searchQuery, setSearchQuery] = useState("");
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState("login");
@@ -33,8 +34,9 @@ export default function UserNavbar({ cartCount = 0, overlay = false }) {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const accountMenuRef = useRef(null);
+
   const { user, logout } = useAuth();
-  const { clearCart } = useCart();
+  const { count: cartCount, clearCart } = useCart();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -60,14 +62,12 @@ export default function UserNavbar({ cartCount = 0, overlay = false }) {
     return () => document.removeEventListener("mousedown", closeAccountMenu);
   }, []);
 
-  const baseClasses = overlay
-    ? "fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-primary via-primary to-primary/95 backdrop-blur-sm text-white shadow-lg"
-    : "sticky top-0 z-50 bg-gradient-to-r from-primary via-primary to-primary/95 text-white shadow-md";
-
   const handleSearch = (e) => {
     e.preventDefault();
+
     if (searchQuery.trim()) {
-      console.log("Search:", searchQuery);
+      navigate(`/shop?search=${encodeURIComponent(searchQuery.trim())}`);
+      setMobileMenuOpen(false);
     }
   };
 
@@ -87,6 +87,7 @@ export default function UserNavbar({ cartCount = 0, overlay = false }) {
 
   const handleLogout = async () => {
     setLogoutError("");
+
     try {
       await logout();
       clearCart();
@@ -94,44 +95,43 @@ export default function UserNavbar({ cartCount = 0, overlay = false }) {
       navigate("/");
     } catch (requestError) {
       setLogoutError(
-        requestError.response?.data?.message || "Unable to log out. Please try again.",
+        requestError.response?.data?.message ||
+        "Unable to log out. Please try again."
       );
     }
   };
 
+  const navClass = ({ isActive }) =>
+    `relative py-2 text-sm font-medium transition-colors duration-200 ${isActive
+      ? "text-primary after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-full after:rounded-full after:bg-primary"
+      : "text-ink/75 hover:text-primary"
+    }`;
+
   return (
     <>
-      <header className={`${baseClasses} transition-all duration-300`}>
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-line bg-white shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
         {/* Main Navbar */}
-        <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center justify-between gap-3 px-4 lg:gap-6 lg:px-12">
+        <div className="mx-auto flex h-[72px] w-full max-w-[1400px] items-center justify-between gap-4 px-4 lg:px-8">
+
           {/* Logo */}
           <Link
             to="/"
-            className="flex shrink-0 items-center gap-2 text-white transition-opacity hover:opacity-90"
+            className="flex shrink-0 items-center text-ink transition-opacity hover:opacity-80"
           >
-            <div className="flex size-8 items-center justify-center rounded-lg bg-white/20 backdrop-blur-sm">
-              <HomeIcon size={18} strokeWidth={2} className="text-white" />
-            </div>
-            <span className="font-display text-base font-bold tracking-tight sm:text-lg">
-              RentEase
+            <span className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+              RentEase<span className="text-primary">.</span>
             </span>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-5 lg:flex">
+          <nav className="hidden items-center gap-7 lg:flex">
             {links.map((link) =>
               link.to ? (
                 <NavLink
                   key={link.label}
                   to={link.to}
                   end={link.end}
-                  className={({ isActive }) =>
-                    `text-xs font-medium transition-all ${
-                      isActive 
-                        ? "text-white" 
-                        : "text-white/80 hover:text-white"
-                    }`
-                  }
+                  className={navClass}
                 >
                   {link.label}
                 </NavLink>
@@ -139,7 +139,7 @@ export default function UserNavbar({ cartCount = 0, overlay = false }) {
                 <a
                   key={link.label}
                   href={link.href}
-                  className="text-xs font-medium text-white/80 transition-all hover:text-white"
+                  className="py-2 text-sm font-medium text-ink/75 transition-colors hover:text-primary"
                 >
                   {link.label}
                 </a>
@@ -148,39 +148,45 @@ export default function UserNavbar({ cartCount = 0, overlay = false }) {
           </nav>
 
           {/* Desktop Search Box */}
-          <form onSubmit={handleSearch} className="hidden flex-1 max-w-md lg:flex">
+          <form
+            onSubmit={handleSearch}
+            className="hidden max-w-[250px] flex-1 lg:flex"
+          >
             <div className="relative w-full">
               <Search
-                size={16}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/60"
+                size={17}
+                strokeWidth={1.8}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
               />
               <input
                 type="text"
-                placeholder="Search furniture, appliances..."
+                placeholder="Search products..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-9 w-full rounded-lg border border-white/20 bg-white/10 pl-9 pr-4 text-xs text-white placeholder:text-white/60 backdrop-blur-sm transition-all focus:border-white/40 focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/20"
+                className="h-10 w-full rounded-lg border border-line bg-canvas pl-10 pr-4 text-sm text-ink placeholder:text-muted outline-none transition-all focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10"
               />
             </div>
           </form>
 
           {/* Right Actions */}
-          <div className="flex shrink-0 items-center gap-2">
-            {/* Cart */}
+          <div className="flex shrink-0 items-center gap-1.5">
+
+            {/* Shopping Bag */}
             <Link
               to="/cart"
-              aria-label={`Cart with ${cartCount} items`}
-              className="relative flex size-9 items-center justify-center rounded-lg transition-all hover:bg-white/10"
+              aria-label={`Shopping bag with ${cartCount} items`}
+              className="relative flex size-10 items-center justify-center rounded-lg text-ink transition-colors hover:bg-sage"
             >
-              <ShoppingCart size={18} strokeWidth={1.5} />
+              <ShoppingBag size={20} strokeWidth={1.8} />
+
               {cartCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-white text-[10px] font-bold text-primary">
+                <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-white ring-2 ring-white">
                   {cartCount}
                 </span>
               )}
             </Link>
 
-            {/* Login/Account Button - Always visible on mobile */}
+            {/* User Profile / Login */}
             {user ? (
               <div ref={accountMenuRef} className="relative">
                 <button
@@ -189,94 +195,152 @@ export default function UserNavbar({ cartCount = 0, overlay = false }) {
                   aria-haspopup="menu"
                   aria-expanded={accountMenuOpen}
                   onClick={() => setAccountMenuOpen((open) => !open)}
-                  className="flex h-9 items-center justify-center gap-2 rounded-lg px-2 transition-all hover:bg-white/10 lg:px-3"
+                  className="flex h-10 items-center gap-2 rounded-lg px-3 text-ink transition-colors hover:bg-sage"
                 >
-                  <User size={18} strokeWidth={1.5} />
-                  <span className="hidden max-w-36 truncate text-xs font-medium lg:inline">
+                  <UserRound size={19} strokeWidth={1.8} />
+
+                  <span className="hidden max-w-32 truncate text-sm font-medium lg:inline">
                     {user.name || "Account"}
                   </span>
+
                   <ChevronDown
-                    size={14}
-                    className={`transition-transform ${
-                      accountMenuOpen ? "rotate-180" : ""
-                    }`}
+                    size={15}
+                    className={`hidden transition-transform duration-200 lg:block ${accountMenuOpen ? "rotate-180" : ""
+                      }`}
                   />
                 </button>
+
+                {/* Account Dropdown Menu */}
                 {accountMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 top-full z-[60] mt-2 w-48 rounded-lg border border-line bg-white p-1.5 text-ink shadow-lg"
+                    className="absolute right-0 top-full z-[60] mt-3 w-60 overflow-hidden rounded-xl border border-line bg-white py-2 text-ink shadow-xl"
                   >
-                    <Link
-                      to="/my-rentals"
-                      role="menuitem"
-                      onClick={() => setAccountMenuOpen(false)}
-                      className="block rounded-md px-3 py-2 text-sm hover:bg-sage/20"
-                    >
-                      My Rentals
-                    </Link>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={handleLogout}
-                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-red-700 hover:bg-red-50"
-                    >
-                      <LogOut size={15} />
-                      Log out
-                    </button>
-                    {logoutError && (
-                      <p role="alert" className="px-3 py-2 text-xs text-red-700">
-                        {logoutError}
+                    {/* User Information */}
+                    <div className="border-b border-line px-4 py-3">
+                      <p className="truncate text-sm font-semibold">
+                        {user.name || "Account"}
                       </p>
-                    )}
+                      <p className="truncate text-xs text-muted">
+                        {user.email}
+                      </p>
+                    </div>
+
+                    {/* Account Links */}
+                    <div className="p-2">
+                      <Link
+                        to="/my-rentals"
+                        role="menuitem"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-ink transition-colors hover:bg-sage"
+                      >
+                        <Package size={17} strokeWidth={1.8} />
+                        My Rentals
+                      </Link>
+
+                      <Link
+                        to="/my-rentals"
+                        role="menuitem"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-ink transition-colors hover:bg-sage"
+                      >
+                        <Receipt size={17} strokeWidth={1.8} />
+                        My Orders
+                      </Link>
+                    </div>
+
+                    {/* Logout */}
+                    <div className="border-t border-line p-2">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleLogout}
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-red-600 transition-colors hover:bg-red-50"
+                      >
+                        <LogOut size={17} />
+                        Logout
+                      </button>
+
+                      {logoutError && (
+                        <p role="alert" className="px-3 py-2 text-xs text-red-600">
+                          {logoutError}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
             ) : (
+              <div className="hidden items-center gap-2 lg:flex">
+                <button
+                  type="button"
+                  onClick={() => openAuthModal("login")}
+                  className="flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-medium text-ink transition-colors hover:bg-sage"
+                >
+                  <LogIn size={17} />
+                  Login
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openAuthModal("register")}
+                  className="h-10 rounded-lg bg-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+                >
+                  Sign Up
+                </button>
+              </div>
+            )}
+
+            {/* Mobile Login */}
+            {!user && (
               <button
+                type="button"
                 onClick={() => openAuthModal("login")}
-                className="flex size-9 items-center justify-center rounded-lg bg-white/10 transition-all hover:bg-white/20 lg:w-auto lg:gap-1.5 lg:bg-white lg:px-3 lg:py-1.5 lg:text-primary lg:hover:bg-white/90"
+                className="flex size-10 items-center justify-center rounded-lg text-ink transition-colors hover:bg-sage lg:hidden"
+                aria-label="Login"
               >
-                <LogIn size={16} strokeWidth={2} />
-                <span className="hidden text-xs font-semibold lg:inline">Login</span>
+                <UserRound size={20} />
               </button>
             )}
 
             {/* Mobile Menu Button */}
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="flex size-9 items-center justify-center rounded-lg transition-all hover:bg-white/10 lg:hidden"
-              aria-label="Menu"
+              type="button"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              className="flex size-10 items-center justify-center rounded-lg text-ink transition-colors hover:bg-sage lg:hidden"
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+              {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
           </div>
         </div>
 
         {/* Mobile Menu Dropdown */}
         {mobileMenuOpen && (
-          <div className="border-t border-white/10 bg-white/5 lg:hidden">
+          <div className="absolute left-0 right-0 top-full border-t border-line bg-white shadow-lg lg:hidden">
+
             {/* Mobile Search */}
-            <div className="px-4 py-3">
+            <div className="border-b border-line px-4 py-3">
               <form onSubmit={handleSearch}>
                 <div className="relative">
                   <Search
-                    size={14}
-                    className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-white/60"
+                    size={16}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
                   />
                   <input
                     type="text"
-                    placeholder="Search..."
+                    placeholder="Search products..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="h-9 w-full rounded-lg border border-white/20 bg-white/10 pl-8 pr-3 text-xs text-white placeholder:text-white/60 backdrop-blur-sm transition-all focus:border-white/40 focus:bg-white/15 focus:outline-none"
+                    className="h-10 w-full rounded-lg border border-line bg-canvas pl-9 pr-3 text-sm text-ink placeholder:text-muted outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                   />
                 </div>
               </form>
             </div>
 
             {/* Mobile Navigation Links */}
-            <nav className="border-t border-white/10 px-4 py-2">
+            <nav className="space-y-1 px-4 py-3">
               {links.map((link) =>
                 link.to ? (
                   <NavLink
@@ -285,8 +349,9 @@ export default function UserNavbar({ cartCount = 0, overlay = false }) {
                     end={link.end}
                     onClick={() => setMobileMenuOpen(false)}
                     className={({ isActive }) =>
-                      `block py-2.5 text-sm font-medium transition-all ${
-                        isActive ? "text-white" : "text-white/80"
+                      `block rounded-lg px-3 py-3 text-sm font-medium transition-colors ${isActive
+                        ? "bg-sage text-primary"
+                        : "text-ink hover:bg-canvas"
                       }`
                     }
                   >
@@ -297,13 +362,35 @@ export default function UserNavbar({ cartCount = 0, overlay = false }) {
                     key={link.label}
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block py-2.5 text-sm font-medium text-white/80"
+                    className="block rounded-lg px-3 py-3 text-sm font-medium text-ink transition-colors hover:bg-canvas"
                   >
                     {link.label}
                   </a>
                 )
               )}
             </nav>
+
+            {/* Mobile Login / Sign Up */}
+            {!user && (
+              <div className="flex gap-3 border-t border-line px-4 py-4">
+                <button
+                  type="button"
+                  onClick={() => openAuthModal("login")}
+                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-line text-sm font-medium text-ink transition-colors hover:bg-canvas"
+                >
+                  <LogIn size={17} />
+                  Login
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openAuthModal("register")}
+                  className="h-11 flex-1 rounded-lg bg-primary text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+                >
+                  Sign Up
+                </button>
+              </div>
+            )}
           </div>
         )}
       </header>
