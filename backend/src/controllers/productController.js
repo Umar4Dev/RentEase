@@ -53,7 +53,10 @@ const normalizeProductFields = (body, isMultipart) => {
   for (const field of ["monthlyRent", "securityDeposit", "stock"]) {
     if (!Object.hasOwn(fields, field)) continue;
     const value = Number(fields[field]);
-    if (!Number.isFinite(value) || (field === "stock" && !Number.isInteger(value))) {
+    if (
+      !Number.isFinite(value) ||
+      (field === "stock" && !Number.isInteger(value))
+    ) {
       throw badRequest(`${field} must be a valid number`);
     }
     fields[field] = value;
@@ -89,63 +92,115 @@ const normalizeProductFields = (body, isMultipart) => {
   return fields;
 };
 
-const resolveProductImages = (body, uploadedImageUrls, existingImages = []) => {
-  let images;
+const resolveProductImages = (
+  body,
+  uploadedImages,
+  existingImages = [],
+  existingPublicIds = [],
+) => {
+  const existingRecords = existingImages.map((url, index) => ({
+    url,
+    publicId: existingPublicIds[index] || "",
+  }));
+
+  const existingByUrl = new Map(
+    existingRecords.map((image) => [
+      productImageStorage.normalizeImageUrl(image.url),
+      image,
+    ]),
+  );
+
+  let records;
+
   if (body.imageOrder !== undefined) {
     const imageOrder = parseJsonField(body.imageOrder, "imageOrder");
+
     if (!Array.isArray(imageOrder)) {
       throw badRequest("imageOrder must be an array");
     }
 
-    const existingByUrl = new Map(
-      existingImages.map((image) => [
-        productImageStorage.normalizeImageUrl(image),
-        image,
-      ]),
-    );
     const usedFiles = new Set();
-    images = imageOrder.map((entry) => {
+
+    records = imageOrder.map((entry) => {
       if (entry?.type === "existing") {
         const existingImage = existingByUrl.get(
           productImageStorage.normalizeImageUrl(entry.url),
         );
+
         if (!existingImage) {
           throw badRequest("An existing product image is invalid");
         }
+
         return existingImage;
       }
+
       if (entry?.type === "new") {
         const index = Number(entry.index);
+
         if (
           !Number.isInteger(index) ||
           index < 0 ||
-          index >= uploadedImageUrls.length ||
+          index >= uploadedImages.length ||
           usedFiles.has(index)
         ) {
           throw badRequest("The uploaded image order is invalid");
         }
+
         usedFiles.add(index);
-        return uploadedImageUrls[index];
+        return uploadedImages[index];
       }
+
       throw badRequest("The product image order is invalid");
     });
-    if (usedFiles.size !== uploadedImageUrls.length) {
+
+    if (usedFiles.size !== uploadedImages.length) {
       throw badRequest("The uploaded image order is invalid");
     }
   } else if (Array.isArray(body.images)) {
-    images = [...body.images, ...uploadedImageUrls];
+    records = [
+      ...body.images.map(
+        (url) =>
+          existingByUrl.get(productImageStorage.normalizeImageUrl(url)) || {
+            url,
+            publicId: "",
+          },
+      ),
+      ...uploadedImages,
+    ];
   } else {
-    images = [...existingImages, ...uploadedImageUrls];
+    records = [...existingRecords, ...uploadedImages];
   }
 
-  if (images.length > 3) {
+  if (records.length > 3) {
     throw badRequest("A product can have no more than 3 images");
   }
-  return images;
+
+  return {
+    images: records.map((image) => image.url),
+    imagePublicIds: records.map((image) => image.publicId || ""),
+  };
 };
 
-const getUploadedImageUrls = (req) =>
-  (req.files || []).map(productImageStorage.toImageUrl);
+const getUploadedImages = (req) =>
+  (req.files || []).map((file) => ({
+    url: productImageStorage.toImageUrl(file),
+    publicId: productImageStorage.toPublicId(file),
+  }));
+const cleanupUploadedImages = (req) =>
+  productImageStorage.deleteUploadedFiles(req.files || []);
+const productWithImageUrls = (product) => {
+  const data = product.toObject ? product.toObject() : { ...product };
+
+  // Keep Cloudinary public IDs internal.
+  delete data.imagePublicIds;
+
+  return {
+    ...data,
+    images: (data.images || []).map((image) =>
+      productImageStorage.getFullImageUrl(image),
+    ),
+  };
+};
 
 export const getProducts = async (req, res) => {
   const { category, type, city, search, minRent, maxRent } = req.query;
@@ -230,7 +285,7 @@ export const getProducts = async (req, res) => {
     total,
     page: pageOptions.page,
     limit: pageOptions.limit,
-    products,
+    products: products.map(productWithImageUrls),
   });
 };
 
@@ -251,7 +306,10 @@ export const getProductById = async (req, res) => {
       .status(404)
       .json({ success: false, message: "Product not found" });
   }
-  res.json({ success: true, product });
+  res.json({
+    success: true,
+    product: productWithImageUrls(product),
+  });
 };
 
 export const getMyProducts = async (req, res) => {
@@ -273,7 +331,11 @@ export const getMyProducts = async (req, res) => {
   const products = await Product.find(filter)
     .populate("category", "name type isActive")
     .sort("-createdAt");
-  res.json({ success: true, count: products.length, products });
+  res.json({
+    success: true,
+    count: products.length,
+    products: products.map(productWithImageUrls),
+  });
 };
 
 export const getMyProductById = async (req, res) => {
@@ -290,56 +352,43 @@ export const getMyProductById = async (req, res) => {
       .status(404)
       .json({ success: false, message: "Product not found" });
   }
-  res.json({ success: true, product });
+  res.json({
+    success: true,
+    product: productWithImageUrls(product),
+  });
 };
 
 export const createProduct = async (req, res) => {
-  const body = req.body || {};
-  const uploadedImageUrls = getUploadedImageUrls(req);
-  const isAdmin = hasRole(req.user, "admin");
-  const requestedVendor =
-    typeof body.vendor === "string" ? body.vendor.trim() : body.vendor;
   try {
-    let ownerId = req.user._id;
-
-    if (isAdmin && requestedVendor) {
-      const vendor = await User.findById(requestedVendor);
-      if (!vendor || !hasRole(vendor, "vendor")) {
-        throw badRequest("Choose an approved Vendor for this product");
-      }
-      ownerId = vendor._id;
-    }
-
-    const fields = normalizeProductFields(
-      body,
-      req.is?.("multipart/form-data") ?? false,
-    );
-    if (
-      !fields.category ||
-      !(await Category.exists({
-        _id: fields.category,
-        isActive: { $ne: false },
-      }))
-    ) {
-      throw badRequest("Choose an active category");
-    }
-    const city =
-      typeof body.city === "string" && body.city.trim()
-        ? body.city.trim()
-        : "Mumbai";
-    fields.images = resolveProductImages(body, uploadedImageUrls);
+    const uploadedImages = getUploadedImages(req);
+    const fields = normalizeProductFields(req.body , true);
+    const imageData = resolveProductImages(req.body, uploadedImages);
+    fields.images = imageData.images;
+    fields.imagePublicIds = imageData.imagePublicIds;
     const product = await Product.create({
       ...fields,
-      vendor: ownerId,
-      city,
+      vendor: req.user._id,
     });
-    return res.status(201).json({ success: true, product });
+
+    return res.status(201).json({
+      success: true,
+      message: "Product created successfully",
+      data: productWithImageUrls(product),
+    });
   } catch (error) {
-    await productImageStorage.deleteFiles(uploadedImageUrls);
-    if (error.statusCode === 400) {
-      return res.status(400).json({ success: false, message: error.message });
+    await cleanupUploadedImages(req);
+
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
     }
-    throw error;
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to create product",
+    });
   }
 };
 
@@ -359,81 +408,88 @@ const findEditableProduct = async (req, res) => {
 };
 
 export const updateProduct = async (req, res) => {
-  const body = req.body || {};
-  const uploadedImageUrls = getUploadedImageUrls(req);
-  let product;
-  try {
-    product = await findEditableProduct(req, res);
-  } catch (error) {
-    await productImageStorage.deleteFiles(uploadedImageUrls);
-    throw error;
-  }
-  if (!product) {
-    await productImageStorage.deleteFiles(uploadedImageUrls);
-    return;
-  }
+  const uploadedImages = getUploadedImages(req);
 
-  const originalImages = product.images || [];
-  let removedImages = [];
   try {
-    const fields = normalizeProductFields(
-      body,
-      req.is?.("multipart/form-data") ?? false,
-    );
+    const product = await findEditableProduct(req);
+    const originalImages = product.images || [];
+    const originalPublicIds = product.imagePublicIds || [];
+    const fields = normalizeProductFields(req.body , true );
     const hasImageChanges =
-      body.imageOrder !== undefined ||
-      Object.hasOwn(body, "images") ||
-      uploadedImageUrls.length > 0;
+      req.body.imageOrder !== undefined ||
+      Object.hasOwn(req.body, "images") ||
+      uploadedImages.length > 0;
+
     if (hasImageChanges) {
-      fields.images = resolveProductImages(
-        body,
-        uploadedImageUrls,
+      const imageData = resolveProductImages(
+        req.body,
+        uploadedImages,
         originalImages,
+        originalPublicIds,
       );
+
+      product.images = imageData.images;
+      product.imagePublicIds = imageData.imagePublicIds;
     }
 
-    if (Object.keys(fields).length === 0) {
-      throw badRequest("Provide at least one product field");
-    }
-    if (
-      fields.category &&
-      !(await Category.exists({
-        _id: fields.category,
-        isActive: { $ne: false },
-      }))
-    ) {
-      throw badRequest("Choose an active category");
-    }
+    Object.assign(product, fields);
 
-    if (hasImageChanges) {
-      const retainedImageUrls = new Set(
-        fields.images.map(productImageStorage.normalizeImageUrl),
-      );
-      removedImages = originalImages.filter(
-        (image) =>
-          !retainedImageUrls.has(productImageStorage.normalizeImageUrl(image)),
-      );
-    }
-    for (const [key, value] of Object.entries(fields)) product[key] = value;
+    const retainedImages = new Set(
+      (product.images || []).map((image) =>
+        productImageStorage.normalizeImageUrl(image),
+      ),
+    );
+
+    const removedImages = [];
+    const removedPublicIds = [];
+
+    originalImages.forEach((image, index) => {
+      const normalizedImage = productImageStorage.normalizeImageUrl(image);
+
+      if (!retainedImages.has(normalizedImage)) {
+        removedImages.push(image);
+
+        if (originalPublicIds[index]) {
+          removedPublicIds.push(originalPublicIds[index]);
+        }
+      }
+    });
+
     await product.save();
+
+    await productImageStorage.deleteFiles(removedImages, removedPublicIds);
+
+    return res.status(200).json({
+      success: true,
+      message: "Product updated successfully",
+      data: productWithImageUrls(product),
+    });
   } catch (error) {
-    await productImageStorage.deleteFiles(uploadedImageUrls);
-    if (error.statusCode === 400) {
-      return res.status(400).json({ success: false, message: error.message });
+    await cleanupUploadedImages(req);
+
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
     }
-    throw error;
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to update product",
+    });
   }
-
-  await productImageStorage.deleteFiles(removedImages);
-
-  res.json({ success: true, product });
 };
 
 export const updateProductAvailability = async (req, res) => {
   const product = await findEditableProduct(req, res);
   if (!product) return;
 
-  const { stock, isActive } = req.body || {};
+  const { stock } = req.body || {};
+  let { isActive } = req.body || {};
+  if (isActive === "true") isActive = true;
+  if (isActive === "false") isActive = false;
+
   if (stock !== undefined && (!Number.isInteger(stock) || stock < 0)) {
     return res.status(400).json({
       success: false,
@@ -455,24 +511,49 @@ export const updateProductAvailability = async (req, res) => {
   if (stock !== undefined) product.stock = stock;
   if (isActive !== undefined) product.isActive = isActive;
   await product.save();
-  res.json({ success: true, product });
+  res.json({
+    success: true,
+    product: productWithImageUrls(product),
+  });
 };
 
 export const deleteProduct = async (req, res) => {
-  const product = await findEditableProduct(req, res);
-  if (!product) return;
+  try {
+    const product = await findEditableProduct(req);
 
-  const hasRentalHistory = await Rental.exists({
-    "items.product": product._id,
-  });
-  if (hasRentalHistory) {
-    return res.status(409).json({
+    const hasRentalHistory = await Rental.exists({
+      product: product._id,
+    });
+
+    if (hasRentalHistory) {
+      return res.status(400).json({
+        success: false,
+        message: "Cannot delete a product with rental history",
+      });
+    }
+
+    await Product.findByIdAndDelete(product._id);
+
+    await productImageStorage.deleteFiles(
+      product.images || [],
+      product.imagePublicIds || [],
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Product deleted successfully",
+    });
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
       success: false,
-      message: "This product has rental history. Archive it instead.",
+      message: "Failed to delete product",
     });
   }
-
-  await Product.findByIdAndDelete(product._id);
-  await productImageStorage.deleteFiles(product.images || []);
-  res.json({ success: true, message: "Product permanently deleted" });
 };

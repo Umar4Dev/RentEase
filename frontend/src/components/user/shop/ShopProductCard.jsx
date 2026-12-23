@@ -16,7 +16,7 @@ export default function ShopProductCard({ product }) {
   );
   const { productIds, toggleWishlist } = useWishlist();
   const isWishlisted = productIds.includes(product.id);
-
+  console.log(items.image, "items");
   const addToCart = () => {
     const addProduct = () => {
       addItem({
@@ -46,11 +46,13 @@ export default function ShopProductCard({ product }) {
 
     addProduct();
   };
-
   return (
     <div className="group flex h-full flex-col overflow-hidden rounded-xl bg-white shadow-sm transition-all hover:shadow-md">
       {/* Product Image */}
-      <Link to={`/product/${product.id}`} className="relative aspect-[4/3] w-full overflow-hidden bg-sage/10">
+      <Link
+        to={`/product/${product.id}`}
+        className="relative aspect-[4/3] w-full overflow-hidden bg-sage/10"
+      >
         {/* Badge */}
         {product.inStock ? (
           <div className="absolute left-3 top-3 z-10 rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-white">
@@ -73,7 +75,11 @@ export default function ShopProductCard({ product }) {
           aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
           aria-pressed={isWishlisted}
         >
-          <Heart size={18} strokeWidth={2} fill={isWishlisted ? "currentColor" : "none"} />
+          <Heart
+            size={18}
+            strokeWidth={2}
+            fill={isWishlisted ? "currentColor" : "none"}
+          />
         </button>
 
         {product.image ? (

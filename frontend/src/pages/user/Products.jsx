@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Reveal from "../../components/common/Reveal";
 import Collapse from "../../components/common/Collapse";
@@ -17,6 +17,8 @@ const categoryAliases = {
   "washing-machine": ["washing-machine", "washing-machines"],
   tv: ["tv", "television", "televisions"],
 };
+const slugify = (value = "") =>
+  value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 const inPriceRange = (price, range) => {
   if (range === "under-1000") return price < 1000;
@@ -28,8 +30,8 @@ const inPriceRange = (price, range) => {
 
 export default function Products() {
   const [params, setParams] = useSearchParams();
-  const categoryFromUrl = params.get("category")?.toLowerCase();
-  const { products, isLoading, error } = usePublicProducts();
+  const categoryParam = params.get("category");
+  const categoryFromUrl = categoryParam?.toLowerCase();
   const [categories, setCategories] = useState([]);
   const [categoryError, setCategoryError] = useState("");
 
@@ -41,6 +43,69 @@ export default function Products() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 9;
+  const urlCategoryValues = categoryAliases[categoryFromUrl] || [
+    categoryFromUrl,
+  ];
+  const typeFromUrl =
+    categoryFromUrl === "furniture"
+      ? "furniture"
+      : ["appliance", "appliances"].includes(categoryFromUrl)
+        ? "appliance"
+        : null;
+  const categoryFromUrlRecord = typeFromUrl
+    ? undefined
+    : categories.find((category) =>
+        urlCategoryValues.includes(slugify(category.name)),
+      );
+  const isCategoryIdParam = /^[a-f\d]{24}$/i.test(categoryParam || "");
+  const urlCategoryIds = categoryFromUrlRecord
+    ? [categoryFromUrlRecord._id]
+    : isCategoryIdParam
+      ? [categoryParam]
+      : [];
+  const urlGroupCategoryIds =
+    typeFromUrl && !urlCategoryIds.length
+      ? categories
+          .filter((category) => category.type === typeFromUrl)
+          .map((category) => category._id)
+      : [];
+  const selectedUrlCategoryIds = urlCategoryIds.length
+    ? urlCategoryIds
+    : urlGroupCategoryIds;
+  const categoryFilterIds =
+    filters.categories.length > 0
+      ? filters.categories
+      : selectedUrlCategoryIds;
+  const sidebarFilters = { ...filters, categories: categoryFilterIds };
+  const apiCategory =
+    categoryFilterIds.length === 1 ? categoryFilterIds[0] : undefined;
+  const apiType =
+    filters.categories.length === 0 && !urlCategoryIds.length
+      ? typeFromUrl
+      : undefined;
+  const { products, isLoading, error } = usePublicProducts({
+    category: apiCategory,
+    type: apiType,
+  });
+  const setShopFilters = (update) => {
+    const currentFilters = {
+      ...filters,
+      categories: categoryFilterIds,
+    };
+    const nextFilters =
+      typeof update === "function" ? update(currentFilters) : update;
+    const nextCategoryIds = nextFilters.categories || [];
+    setFilters({ ...nextFilters, categories: nextCategoryIds });
+
+    const keepsUrlSelection =
+      nextCategoryIds.length === selectedUrlCategoryIds.length &&
+      selectedUrlCategoryIds.every((id) => nextCategoryIds.includes(id));
+    if (categoryParam && selectedUrlCategoryIds.length && !keepsUrlSelection) {
+      const nextParams = new URLSearchParams(params);
+      nextParams.delete("category");
+      setParams(nextParams, { replace: true });
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -63,42 +128,30 @@ export default function Products() {
     };
   }, []);
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const urlCategoryValues = categoryAliases[categoryFromUrl] || [
-      categoryFromUrl,
-    ];
-    const typeFromUrl =
-      categoryFromUrl === "furniture"
-        ? "furniture"
-        : ["appliance", "appliances"].includes(categoryFromUrl)
-          ? "appliance"
-          : null;
-    const list = products.filter(
-      (p) =>
-        (!filters.city ||
-          p.city?.toLowerCase() === filters.city.toLowerCase()) &&
-        (filters.categories.length > 0
-          ? filters.categories.includes(p.categoryId)
-          : !categoryFromUrl ||
-            (typeFromUrl
-              ? p.categoryType === typeFromUrl
-              : urlCategoryValues.includes(p.categorySlug) ||
-                p.categoryId === categoryFromUrl)) &&
-        (!filters.price || inPriceRange(p.price, filters.price)) &&
-        (!q || p.name.toLowerCase().includes(q))
-    );
-    if (sort === "price-low") list.sort((a, b) => a.price - b.price);
-    else if (sort === "price-high") list.sort((a, b) => b.price - a.price);
-    else if (sort === "newest") {
-      list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    }
-    return list;
-  }, [categoryFromUrl, filters, products, query, sort]);
+  const q = query.trim().toLowerCase();
+  const results = products.filter(
+    (p) =>
+      (!filters.city ||
+        p.city?.toLowerCase() === filters.city.toLowerCase()) &&
+      (categoryFilterIds.length > 0
+        ? categoryFilterIds.includes(p.categoryId)
+        : !categoryFromUrl ||
+          (typeFromUrl
+            ? p.categoryType === typeFromUrl
+            : urlCategoryValues.includes(p.categorySlug) ||
+              p.categoryId === categoryFromUrl)) &&
+      (!filters.price || inPriceRange(p.price, filters.price)) &&
+      (!q || p.name.toLowerCase().includes(q))
+  );
+  if (sort === "price-low") results.sort((a, b) => a.price - b.price);
+  else if (sort === "price-high") results.sort((a, b) => b.price - a.price);
+  else if (sort === "newest") {
+    results.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
 
   const activeFilters =
     (filters.city ? 1 : 0) +
-    (filters.categories.length || (categoryFromUrl ? 1 : 0)) +
+    (categoryFilterIds.length || (categoryFromUrl ? 1 : 0)) +
     (filters.price ? 1 : 0);
   const cities = [...new Set(products.map((product) => product.city).filter(Boolean))];
   const reset = () => {
@@ -122,8 +175,8 @@ export default function Products() {
         {/* Sidebar */}
         <div className="hidden lg:block lg:w-64">
           <FilterSidebar
-            filters={filters}
-            setFilters={setFilters}
+            filters={sidebarFilters}
+            setFilters={setShopFilters}
             onReset={reset}
             categories={categories}
             cities={cities}
@@ -147,8 +200,8 @@ export default function Products() {
               <Collapse open={filtersOpen}>
                 <div className="mt-4">
                   <FilterSidebar
-                    filters={filters}
-                    setFilters={setFilters}
+                    filters={sidebarFilters}
+                    setFilters={setShopFilters}
                     onReset={reset}
                     categories={categories}
                     cities={cities}
