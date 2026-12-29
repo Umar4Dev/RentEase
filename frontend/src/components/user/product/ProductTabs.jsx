@@ -26,7 +26,6 @@ export default function ProductTabs({ product }) {
           ))}
         </div>
 
-        {/* key => panel fades in on every tab change */}
         <Reveal key={active} role="tabpanel" className="md:max-w-[574px] md:pt-6">
           {active === "Description" && (
             <p className="text-sm leading-[22px] text-ink">

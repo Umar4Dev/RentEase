@@ -120,8 +120,8 @@ export default function ManageServiceAreas() {
               title={`${isActive ? "Deactivate" : "Activate"} ${area.zone}`}
               className={`flex h-7 w-7 items-center justify-center rounded-md ${
                 isActive
-                  ? "text-[#526b45] hover:bg-[#e7eadf]"
-                  : "text-[#77776d] hover:bg-[#f0efec]"
+                  ? "text-primary hover:bg-sage"
+                  : "text-muted hover:bg-sage/50"
               }`}
             >
               <Power size={15} />
@@ -168,7 +168,7 @@ export default function ManageServiceAreas() {
 
       <form onSubmit={handleAddArea} className="rounded-xl border border-[#e8e6e0] bg-white p-4">
         <div className="mb-3 flex items-center gap-2">
-          <MapPin size={16} className="text-[#526b45]" />
+          <MapPin size={16} className="text-primary" />
           <h2 className="text-sm font-semibold text-[#1f2328]">Add a delivery zone</h2>
         </div>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1.3fr_0.8fr_0.8fr_auto]">
@@ -180,7 +180,7 @@ export default function ManageServiceAreas() {
             onChange={updateField}
             list="service-area-cities"
             placeholder="City"
-            className="h-9 rounded-lg border border-[#e8e6e0] px-3 text-xs outline-none focus:ring-2 focus:ring-[#526b45]/20"
+            className="h-9 rounded-lg border border-line px-3 text-xs outline-none focus:ring-2 focus:ring-primary/20"
             required
           />
           <datalist id="service-area-cities">
@@ -193,7 +193,7 @@ export default function ManageServiceAreas() {
             value={form.zone}
             onChange={updateField}
             placeholder="Zone name"
-            className="h-9 rounded-lg border border-[#e8e6e0] px-3 text-xs outline-none focus:ring-2 focus:ring-[#526b45]/20"
+            className="h-9 rounded-lg border border-line px-3 text-xs outline-none focus:ring-2 focus:ring-primary/20"
             required
           />
           <label className="sr-only" htmlFor="area-radius">Service radius</label>
@@ -203,7 +203,7 @@ export default function ManageServiceAreas() {
             value={form.radius}
             onChange={updateField}
             placeholder="Radius (e.g. 10 km)"
-            className="h-9 rounded-lg border border-[#e8e6e0] px-3 text-xs outline-none focus:ring-2 focus:ring-[#526b45]/20"
+            className="h-9 rounded-lg border border-line px-3 text-xs outline-none focus:ring-2 focus:ring-primary/20"
             required
           />
           <label className="sr-only" htmlFor="area-fee">Delivery fee</label>
@@ -216,12 +216,12 @@ export default function ManageServiceAreas() {
             value={form.deliveryFee}
             onChange={updateField}
             placeholder="Delivery fee (₹)"
-            className="h-9 rounded-lg border border-[#e8e6e0] px-3 text-xs outline-none focus:ring-2 focus:ring-[#526b45]/20"
+            className="h-9 rounded-lg border border-line px-3 text-xs outline-none focus:ring-2 focus:ring-primary/20"
             required
           />
           <button
             type="submit"
-            className="inline-flex h-9 items-center justify-center rounded-lg bg-[#526b45] px-4 text-xs font-medium text-white hover:bg-[#465b3b]"
+            className="inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-xs font-medium text-white hover:bg-primary-hover"
           >
             Add zone
           </button>
@@ -237,7 +237,7 @@ export default function ManageServiceAreas() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search city or zone"
-            className="h-9 w-full rounded-lg border border-[#e8e6e0] bg-[#f8f7f4] pl-9 pr-3 text-xs outline-none focus:ring-2 focus:ring-[#526b45]/20"
+            className="h-9 w-full rounded-lg border border-line bg-sage pl-9 pr-3 text-xs outline-none focus:ring-2 focus:ring-primary/20"
           />
         </label>
         <select

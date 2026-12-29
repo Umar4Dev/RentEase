@@ -105,7 +105,7 @@ export default function ManageDisputes() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search claim, customer, order or issue"
-            className="h-9 w-full rounded-lg border border-[#e8e6e0] bg-[#f8f7f4] pl-9 pr-3 text-xs outline-none focus:ring-2 focus:ring-[#526b45]/20"
+            className="h-9 w-full rounded-lg border border-line bg-sage pl-9 pr-3 text-xs outline-none focus:ring-2 focus:ring-primary/20"
           />
         </label>
         <select

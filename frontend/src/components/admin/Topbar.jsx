@@ -20,27 +20,32 @@ export default function Topbar({ title, user, roleLabel, onLogout }) {
   const role = user ? formatRole(user.role || roleLabel) : "";
 
   return (
-    <header className="z-20 flex shrink-0 items-center justify-between gap-4 border-b border-[#e8e6e0] bg-white px-4 py-3 sm:px-6">
-      <h1 className="min-w-0 truncate text-sm font-semibold text-[#1f2328] sm:text-base">
-        {title}
-      </h1>
+    <header className="z-20 flex shrink-0 items-center justify-between gap-4 border-b border-line bg-white px-4 py-3 sm:px-6">
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-base font-semibold text-ink sm:text-lg">
+          {title}
+        </h1>
+        <p className="mt-0.5 text-xs text-muted">
+          Admin Dashboard • RentEase Management Portal
+        </p>
+      </div>
       <div className="flex shrink-0 items-center gap-3">
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e7eadf] text-xs font-semibold text-[#414b32]">
+        <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-line bg-sage/30 px-3 py-2 sm:gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">
             {getInitials(name) || "G"}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="max-w-40 truncate text-xs font-semibold text-[#1f2328] sm:max-w-56 sm:text-sm">
+              <span className="max-w-40 truncate text-xs font-semibold text-ink sm:max-w-56 sm:text-sm">
                 {name}
               </span>
               {role && (
-                <span className="rounded-full bg-[#e7eadf] px-2 py-0.5 text-[10px] font-medium text-[#414b32]">
+                <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-medium text-white">
                   {role}
                 </span>
               )}
             </div>
-            <span className="block max-w-48 truncate text-[11px] text-[#6b6f65] sm:max-w-64 sm:text-xs">
+            <span className="block max-w-48 truncate text-[11px] text-muted sm:max-w-64 sm:text-xs">
               {user?.email || "Not signed in"}
             </span>
           </div>
@@ -50,10 +55,10 @@ export default function Topbar({ title, user, roleLabel, onLogout }) {
           <button
             type="button"
             onClick={onLogout}
-            className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-[#e8e6e0] px-2.5 text-xs font-medium text-[#414b32] transition-colors hover:bg-[#f8f7f4] sm:px-3 sm:text-sm"
+            className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-primary px-3 text-xs font-medium text-white transition-colors hover:bg-primary-hover sm:text-sm"
           >
             <LogOut size={15} />
-            <span>Log out</span>
+            <span className="hidden sm:inline">Log out</span>
           </button>
         )}
       </div>

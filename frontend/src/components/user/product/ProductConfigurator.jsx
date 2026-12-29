@@ -13,7 +13,6 @@ export default function ProductConfigurator({ product, className = "" }) {
   const deposit = product.deposit * qty;
 
   const handleAdd = () => {
-    // TODO (cart step): add { product, tenure, qty } to CartContext, then go to /cart
   };
 
   return (
@@ -104,7 +103,7 @@ export default function ProductConfigurator({ product, className = "" }) {
           </div>
         </div>
 
-        {/* Live price summary */}
+       
         <div className="flex flex-col gap-1.5 rounded-lg border border-line bg-canvas p-[13px] md:gap-2 md:rounded-xl md:p-[17px]">
           <div className="flex justify-between text-xs leading-[18px] text-ink md:text-sm md:leading-[22px]">
             <span>Monthly rent</span>

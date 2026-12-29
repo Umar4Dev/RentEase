@@ -1,49 +1,121 @@
-import { X, MapPin, Package, DollarSign } from "lucide-react";
+
+import { useState } from "react";
+import {
+  X,
+  MapPin,
+  Package,
+  IndianRupee,
+  ChevronDown,
+} from "lucide-react";
+
 import { filterOptions } from "../../../../src/data/products";
 
-function RadioOption({ name, label, checked, onChange }) {
+const MIN_PRICE = 0;
+const MAX_PRICE = 5000;
+
+function FilterSection({ title, icon: Icon, children }) {
+  const [isOpen, setIsOpen] = useState(true);
+
   return (
-    <label className="flex cursor-pointer items-center gap-2.5 py-1.5 transition-colors hover:text-primary">
-      <div className="relative flex size-4 shrink-0 items-center justify-center">
-        <input
-          type="radio"
-          name={name}
-          checked={checked}
-          onChange={onChange}
-          className="peer size-4 cursor-pointer appearance-none rounded-full border-2 border-muted/50 transition checked:border-primary checked:bg-primary"
+    <section className="border-b border-line last:border-0">
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        className="flex w-full items-center justify-between py-4 text-left"
+      >
+        <span className="flex items-center gap-2.5">
+          <Icon size={16} strokeWidth={1.8} className="text-primary" />
+          <span className="text-[13px] font-semibold text-ink">
+            {title}
+          </span>
+        </span>
+
+        <ChevronDown
+          size={16}
+          className={`text-muted transition-transform duration-200 ${isOpen ? "rotate-180" : ""
+            }`}
         />
-        <div className="pointer-events-none absolute size-1.5 rounded-full bg-white opacity-0 peer-checked:opacity-100" />
-      </div>
-      <span className={`text-sm transition-colors ${checked ? "font-medium text-ink" : "text-muted"}`}>
-        {label}
-      </span>
-    </label>
+      </button>
+
+      {isOpen && <div className="pb-4">{children}</div>}
+    </section>
   );
 }
 
-function CheckboxOption({ label, checked, onChange }) {
+function PriceRange({ minPrice, maxPrice, onChange }) {
+  const minPercent = (minPrice / MAX_PRICE) * 100;
+  const maxPercent = (maxPrice / MAX_PRICE) * 100;
+
   return (
-    <label className="flex cursor-pointer items-center gap-2.5 py-1.5 transition-colors hover:text-primary">
-      <div className="relative flex size-4 shrink-0 items-center justify-center">
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={onChange}
-          className="peer size-4 cursor-pointer appearance-none rounded border-2 border-muted/50 transition checked:border-primary checked:bg-primary"
-        />
-        <svg
-          className="pointer-events-none absolute size-3 text-white opacity-0 peer-checked:opacity-100"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-        </svg>
+    <div className="space-y-4">
+      {/* Selected values */}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-lg border border-line bg-surface px-3 py-2">
+          <p className="text-[10px] text-muted">Minimum</p>
+          <p className="mt-0.5 text-sm font-semibold text-ink">
+            ₹{minPrice.toLocaleString("en-IN")}
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-line bg-surface px-3 py-2">
+          <p className="text-[10px] text-muted">Maximum</p>
+          <p className="mt-0.5 text-sm font-semibold text-ink">
+            ₹{maxPrice.toLocaleString("en-IN")}
+          </p>
+        </div>
       </div>
-      <span className={`text-sm transition-colors ${checked ? "font-medium text-ink" : "text-muted"}`}>
-        {label}
-      </span>
-    </label>
+
+      {/* Range slider */}
+      <div className="relative flex h-6 items-center">
+        <div className="absolute h-1.5 w-full rounded-full bg-line" />
+
+        <div
+          className="absolute h-1.5 rounded-full bg-primary"
+          style={{
+            left: `${minPercent}%`,
+            right: `${100 - maxPercent}%`,
+          }}
+        />
+
+        <input
+          type="range"
+          min={MIN_PRICE}
+          max={MAX_PRICE}
+          step="100"
+          value={minPrice}
+          onChange={(e) =>
+            onChange({
+              minPrice: Math.min(Number(e.target.value), maxPrice - 100),
+              maxPrice,
+            })
+          }
+          aria-label="Minimum monthly rent"
+          className="range-thumb absolute z-20 h-6 w-full cursor-pointer appearance-none bg-transparent"
+        />
+
+        <input
+          type="range"
+          min={MIN_PRICE}
+          max={MAX_PRICE}
+          step="100"
+          value={maxPrice}
+          onChange={(e) =>
+            onChange({
+              minPrice,
+              maxPrice: Math.max(Number(e.target.value), minPrice + 100),
+            })
+          }
+          aria-label="Maximum monthly rent"
+          className="range-thumb pointer-events-none absolute z-10 h-6 w-full appearance-none bg-transparent"
+        />
+      </div>
+
+      <div className="flex justify-between text-[11px] text-muted">
+        <span>₹0</span>
+        <span>₹5,000+</span>
+      </div>
+    </div>
   );
 }
 
@@ -56,93 +128,122 @@ export default function FilterSidebar({
   hasUrlCategory = false,
   className = "",
 }) {
-  const toggleCategory = (category) =>
+  const minPrice = filters.minPrice ?? MIN_PRICE;
+  const maxPrice = filters.maxPrice ?? MAX_PRICE;
+
+  const hasActiveFilters =
+    filters.city ||
+    filters.categories.length > 0 ||
+    filters.minPrice > MIN_PRICE ||
+    filters.maxPrice < MAX_PRICE ||
+    filters.price ||
+    hasUrlCategory;
+
+  const toggleCategory = (category) => {
     setFilters((f) => ({
       ...f,
       categories: f.categories.includes(category._id)
         ? f.categories.filter((id) => id !== category._id)
         : [...f.categories, category._id],
     }));
+  };
 
-  const hasActiveFilters =
-    filters.city ||
-    filters.categories.length > 0 ||
-    filters.price ||
-    hasUrlCategory;
+  const updatePrice = ({ minPrice, maxPrice }) => {
+    setFilters((f) => ({
+      ...f,
+      minPrice,
+      maxPrice,
+      price: "",
+    }));
+  };
 
   return (
-    <aside className={`sticky top-20 rounded-xl border border-line bg-white p-4 ${className}`}>
+    <aside
+      className={`sticky top-20 rounded-xl border border-line bg-white px-4 ${className}`}
+    >
       {/* Header */}
-      <div className="mb-4 flex items-center justify-between border-b border-line pb-3">
-        <h3 className="text-sm font-semibold text-ink">Filters</h3>
+      <div className="flex items-center justify-between border-b border-line py-4">
+        <div>
+          <h3 className="text-sm font-semibold text-ink">
+            Refine your search
+          </h3>
+          <p className="mt-1 text-[11px] text-muted">
+            Find the right rental for you
+          </p>
+        </div>
+
         {hasActiveFilters && (
           <button
+            type="button"
             onClick={onReset}
             className="flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-hover"
           >
-            <X size={12} />
-            Clear
+            <X size={13} />
+            Reset
           </button>
         )}
       </div>
 
-      <div className="space-y-5">
-        {/* Location */}
-        <div className="rounded-lg border border-line bg-sage/5 p-3">
-          <div className="mb-2 flex items-center gap-2">
-            <MapPin size={16} className="text-primary" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-ink">Location</span>
-          </div>
-          <div className="space-y-0.5">
-            {cities.map((c) => (
-              <RadioOption
-                key={c}
-                name="city"
-                label={c}
-                checked={filters.city === c}
-                onChange={() => setFilters((f) => ({ ...f, city: c }))}
-              />
-            ))}
-          </div>
-        </div>
+      {/* Location */}
+      <FilterSection title="Location" icon={MapPin}>
+        <div className="grid grid-cols-2 gap-2">
+          {cities.map((city) => {
+            const selected = filters.city === city;
 
-        {/* Category */}
-        <div className="rounded-lg border border-line bg-sage/5 p-3">
-          <div className="mb-2 flex items-center gap-2">
-            <Package size={16} className="text-primary" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-ink">Category</span>
-          </div>
-          <div className="space-y-0.5">
-            {categories.map((category) => (
-              <CheckboxOption
+            return (
+              <button
+                key={city}
+                type="button"
+                onClick={() =>
+                  setFilters((f) => ({ ...f, city }))
+                }
+                className={`rounded-lg border px-2 py-2 text-xs transition-colors ${selected
+                  ? "border-primary bg-primary/10 font-semibold text-primary"
+                  : "border-line text-muted hover:border-primary hover:text-ink"
+                  }`}
+              >
+                {city}
+              </button>
+            );
+          })}
+        </div>
+      </FilterSection>
+
+      {/* Category */}
+
+      {/* Category */}
+      <FilterSection title="Category" icon={Package}>
+        <div className="flex flex-wrap gap-2">
+          {categories.map((category) => {
+            const selected = filters.categories.includes(category._id);
+
+            return (
+              <button
                 key={category._id}
-                label={category.name}
-                checked={filters.categories.includes(category._id)}
-                onChange={() => toggleCategory(category)}
-              />
-            ))}
-          </div>
+                type="button"
+                aria-pressed={selected}
+                onClick={() => toggleCategory(category)}
+                className={`max-w-full rounded-md border px-3 py-2 text-left text-xs leading-4 transition-colors ${selected
+                    ? "border-primary bg-primary/10 font-semibold text-primary"
+                    : "border-line bg-white text-muted hover:border-primary hover:text-ink"
+                  }`}
+              >
+                {category.name}
+              </button>
+            );
+          })}
         </div>
+      </FilterSection>
 
-        {/* Price */}
-        <div className="rounded-lg border border-line bg-sage/5 p-3">
-          <div className="mb-2 flex items-center gap-2">
-            <DollarSign size={16} className="text-primary" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-ink">Price Range</span>
-          </div>
-          <div className="space-y-0.5">
-            {filterOptions.prices.map((p) => (
-              <RadioOption
-                key={p.id}
-                name="price"
-                label={p.label}
-                checked={filters.price === p.id}
-                onChange={() => setFilters((f) => ({ ...f, price: p.id }))}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
+
+      {/* Monthly Rent */}
+      <FilterSection title="Monthly Rent" icon={IndianRupee}>
+        <PriceRange
+          minPrice={minPrice}
+          maxPrice={maxPrice}
+          onChange={updatePrice}
+        />
+      </FilterSection>
     </aside>
   );
 }

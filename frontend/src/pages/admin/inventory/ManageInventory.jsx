@@ -39,7 +39,7 @@ function FilterSelect({ value, onChange, options, allLabel }) {
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 appearance-none rounded-lg border border-[#e8e6e0] bg-white py-1.5 pl-2.5 pr-8 text-[12px] text-[#1f2328] focus:outline-none focus:ring-2 focus:ring-[#526b45]/30"
+        className="h-9 appearance-none rounded-lg border border-line bg-white py-1.5 pl-2.5 pr-8 text-[12px] text-ink focus:outline-none focus:ring-2 focus:ring-primary/30"
       >
         <option value="">{allLabel}</option>
         {options.map((option) => {
@@ -270,7 +270,7 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
                 state={{ product }}
                 aria-label={`Edit ${product.name}`}
                 title={`Edit ${product.name}`}
-                className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[#526b45] hover:bg-[#e7eadf]"
+                className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-primary hover:bg-sage"
               >
                 <Pencil size={13} />
                 Edit
@@ -292,7 +292,7 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
               onClick={() => requestProductAction("restore", product)}
               disabled={savingProductId === product.id}
               aria-label={`Restore ${product.name}`}
-              className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[#526b45] hover:bg-[#e7eadf] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-primary hover:bg-sage disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RotateCcw size={13} />
               Restore
@@ -337,7 +337,7 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
           role="tab"
           aria-selected={activeTab === "active"}
           onClick={() => setActiveTab("active")}
-          className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium ${activeTab === "active" ? "border-[#526b45] text-[#414b32]" : "border-transparent text-[#5b5f64]"}`}
+          className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium ${activeTab === "active" ? "border-primary text-primary" : "border-transparent text-muted"}`}
         >
           Active
           <span className="rounded-full bg-[#e7eadf] px-2 py-0.5 text-xs">{activeProducts.length}</span>
@@ -347,7 +347,7 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
           role="tab"
           aria-selected={activeTab === "archived"}
           onClick={() => setActiveTab("archived")}
-          className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium ${activeTab === "archived" ? "border-[#526b45] text-[#414b32]" : "border-transparent text-[#5b5f64]"}`}
+          className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium ${activeTab === "archived" ? "border-primary text-primary" : "border-transparent text-muted"}`}
         >
           Archived
           <span className="rounded-full bg-[#f0efec] px-2 py-0.5 text-xs">{archivedProducts.length}</span>
@@ -362,7 +362,7 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search product name..."
-              className="h-9 w-52 rounded-lg border border-[#e8e6e0] bg-[#f8f7f4] pl-8 pr-2.5 text-[12px] text-[#1f2328] placeholder:text-[#6b7280] focus:outline-none focus:ring-2 focus:ring-[#526b45]/30"
+              className="h-9 w-52 rounded-lg border border-line bg-sage pl-8 pr-2.5 text-[12px] text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
             />
           </label>
           <FilterSelect
@@ -389,7 +389,7 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
           </button>
           <Link
             to={`${basePath}/new`}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#526b45] px-3 py-2 text-[12px] font-medium text-white hover:bg-[#465b3b]"
+            className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-2 text-[12px] font-medium text-white hover:bg-primary-hover"
           >
             <Plus size={16} />
             Add product
@@ -442,7 +442,7 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
                 type="button"
                 onClick={() => void runProductAction(confirmation)}
                 disabled={savingProductId === confirmation.product.id}
-                className="rounded-lg bg-[#526b45] px-3 py-2 text-sm font-medium text-white hover:bg-[#465b3b] disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {confirmation.action === "archive" ? "Archive" : "Delete"}
               </button>

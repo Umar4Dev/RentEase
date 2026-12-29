@@ -1,6 +1,21 @@
-import { useState, useEffect } from "react";
-import { Eye, EyeOff, X } from "lucide-react";
+
+import { useEffect, useState } from "react";
+import {
+  Eye,
+  EyeOff,
+  X,
+  House,
+  LockKeyhole,
+  ArrowLeft,
+} from "lucide-react";
+
 import { useAuth } from "../../context/AuthContext";
+
+const inputStyle =
+  "w-full rounded-lg border border-line bg-white px-3.5 py-3 text-sm text-ink outline-none transition-all placeholder:text-muted/60 hover:border-primary/50 focus:border-primary focus:ring-2 focus:ring-primary/10";
+
+const buttonStyle =
+  "w-full rounded-lg bg-primary py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60";
 
 export default function AuthModal({
   isOpen,
@@ -9,138 +24,128 @@ export default function AuthModal({
   initialMode = "login",
 }) {
   const [mode, setMode] = useState(initialMode);
-  const [isTransitioning, setIsTransitioning] = useState(false);
   const [loginMessage, setLoginMessage] = useState("");
 
   useEffect(() => {
-    // Prevent body scroll when modal is open
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
+    if (!isOpen) return;
+
+    const html = document.documentElement;
+    const body = document.body;
+
+    const previousHtmlOverflow = html.style.overflow;
+    const previousBodyOverflow = body.style.overflow;
+    const previousBodyPadding = body.style.paddingRight;
+
+    const scrollbarWidth =
+      window.innerWidth - html.clientWidth;
+
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+
+    if (scrollbarWidth > 0) {
+      body.style.paddingRight = `${scrollbarWidth}px`;
     }
-    
-    // Cleanup on unmount
-    return () => {
-      document.body.style.overflow = 'unset';
+
+    setMode(initialMode);
+    setLoginMessage("");
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") onClose();
     };
-  }, [isOpen]);
+
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      html.style.overflow = previousHtmlOverflow;
+      body.style.overflow = previousBodyOverflow;
+      body.style.paddingRight = previousBodyPadding;
+
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isOpen, initialMode, onClose]);
 
   const switchMode = (newMode) => {
-    if (mode === newMode) return;
-    if (newMode !== "login") setLoginMessage("");
-    setIsTransitioning(true);
-    setTimeout(() => {
-      setMode(newMode);
-      setIsTransitioning(false);
-    }, 200);
+    setMode(newMode);
+    setLoginMessage("");
   };
 
   const handleRegistrationSuccess = () => {
-    setLoginMessage("Registration successful!");
-    switchMode("login");
+    setLoginMessage("Account created successfully. Please sign in.");
+    setMode("login");
   };
 
   if (!isOpen) return null;
 
   return (
-    <div 
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4 overflow-y-auto"
-      onClick={onClose}
+    <div
+      className="fixed inset-0 z-[200] grid place-items-center overflow-hidden bg-black/45 p-3 backdrop-blur-[3px] sm:p-5"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
     >
-      {/* Modal Container */}
-      <div 
-        className="relative my-8 flex h-auto max-h-[90vh] w-full max-w-[950px] overflow-hidden rounded-2xl bg-white shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-title"
+        onMouseDown={(event) => event.stopPropagation()}
+        className="
+          relative w-full max-w-[430px]
+          max-h-[calc(100dvh-24px)]
+          overflow-y-auto
+          rounded-2xl border border-line
+          bg-white px-5 py-6 shadow-2xl
+          [scrollbar-width:none]
+          [&::-webkit-scrollbar]:hidden
+          sm:max-h-[calc(100dvh-40px)]
+          sm:px-8 sm:py-7
+        "
       >
-        {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 z-10 flex size-9 items-center justify-center rounded-full bg-black/10 text-ink backdrop-blur-sm transition-all hover:bg-black/20 hover:rotate-90"
+          aria-label="Close dialog"
+          className="absolute right-4 top-4 flex size-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-ink"
         >
-          <X size={20} />
+          <X size={19} />
         </button>
 
-        {/* Left Side - Form with Slide Animation */}
-        <div className="flex w-full flex-col md:w-[45%]">
-          {/* Form Container with Slide Animation */}
-          <div className="flex flex-1 items-center justify-center p-6 lg:p-10">
-            <div className="w-full max-w-sm">
-              <div
-                className={`transition-all duration-200 ${
-                  isTransitioning
-                    ? "translate-x-8 opacity-0"
-                    : "translate-x-0 opacity-100"
-                }`}
-              >
-                {mode === "login" ? (
-                  <LoginForm
-                    onSwitch={() => switchMode("register")}
-                    onForgotPassword={() => switchMode("forgot")}
-                    onClose={onClose}
-                    onLoginSuccess={onLoginSuccess}
-                    successMessage={loginMessage}
-                    onClearSuccess={() => setLoginMessage("")}
-                  />
-                ) : mode === "register" ? (
-                  <RegisterForm
-                    onSwitch={() => switchMode("login")}
-                    onRegistered={handleRegistrationSuccess}
-                  />
-                ) : (
-                  <ForgotPasswordForm
-                    onSwitch={() => switchMode("login")}
-                  />
-                )}
-              </div>
-            </div>
+        <div className="mb-6 flex items-center gap-2.5">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <House size={21} strokeWidth={2} />
           </div>
+
+          <span className="text-lg font-bold tracking-tight text-ink">
+            RentEase
+          </span>
         </div>
 
-        {/* Right Side - Image with Overlay */}
-        <div 
-          className="hidden w-[55%] bg-cover bg-center md:block relative"
-          style={{
-            backgroundImage: `url('https://images.unsplash.com/photo-1556912173-46c336c7fd55?w=1200&q=80')`,
-          }}
-        >
-          {/* Dark overlay for better text contrast */}
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/90 via-primary/80 to-primary/70" />
-          
-          {/* Content */}
-          <div className="relative flex h-full flex-col items-center justify-center p-12 text-white">
-            <div className="text-center">
-              <div className="mb-6 inline-flex size-24 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
-                <span className="text-5xl font-bold">R</span>
-              </div>
-              <h2 className="mb-4 font-display text-4xl font-bold">
-                Welcome to RentEase
-              </h2>
-              <p className="mb-8 text-lg text-white/90">
-                Your trusted partner for furniture & appliance rentals
-              </p>
-              <div className="space-y-3">
-                <div className="flex items-center gap-3 text-white/90">
-                  <div className="flex size-8 items-center justify-center rounded-full bg-white/20">
-                    <span className="text-lg">✓</span>
-                  </div>
-                  <span>Flexible rental periods (3-12 months)</span>
-                </div>
-                <div className="flex items-center gap-3 text-white/90">
-                  <div className="flex size-8 items-center justify-center rounded-full bg-white/20">
-                    <span className="text-lg">✓</span>
-                  </div>
-                  <span>100% refundable deposits</span>
-                </div>
-                <div className="flex items-center gap-3 text-white/90">
-                  <div className="flex size-8 items-center justify-center rounded-full bg-white/20">
-                    <span className="text-lg">✓</span>
-                  </div>
-                  <span>Free maintenance & support</span>
-                </div>
-              </div>
-            </div>
-          </div>
+        {mode === "login" && (
+          <LoginForm
+            onSwitch={() => switchMode("register")}
+            onForgotPassword={() => switchMode("forgot")}
+            onClose={onClose}
+            onLoginSuccess={onLoginSuccess}
+            successMessage={loginMessage}
+            onClearSuccess={() => setLoginMessage("")}
+          />
+        )}
+
+        {mode === "register" && (
+          <RegisterForm
+            onSwitch={() => switchMode("login")}
+            onRegistered={handleRegistrationSuccess}
+          />
+        )}
+
+        {mode === "forgot" && (
+          <ForgotPasswordForm
+            onSwitch={() => switchMode("login")}
+          />
+        )}
+
+        <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-line pt-4 text-xs text-muted">
+          <LockKeyhole size={13} />
+          <span>Your account details are kept secure.</span>
         </div>
       </div>
     </div>
@@ -156,14 +161,16 @@ function LoginForm({
   onClearSuccess,
 }) {
   const { login } = useAuth();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
     if (isSubmitting) return;
 
     setError("");
@@ -176,13 +183,18 @@ function LoginForm({
       onClose();
     } catch (loginError) {
       const message =
-        loginError.response?.data?.message || loginError.message || "";
+        loginError.response?.data?.message ||
+        loginError.message ||
+        "";
+
       if (message === "This account is suspended") {
-        setError("Account suspended");
-      } else if (message === "This account is not a customer account") {
-        setError("Please use the admin login");
+        setError("Your account has been suspended.");
+      } else if (
+        message === "This account is not a customer account"
+      ) {
+        setError("Please use the admin login.");
       } else if (message === "Invalid email or password") {
-        setError("Wrong email or password");
+        setError("Incorrect email or password.");
       } else {
         setError(message || "Unable to sign in. Please try again.");
       }
@@ -192,114 +204,134 @@ function LoginForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <div>
       <div className="mb-6">
-        <h3 className="text-3xl font-bold text-ink">Login</h3>
-        <p className="mt-2 text-sm text-muted">Welcome back! Please enter your details</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+          Welcome to RentEase
+        </p>
+
+        <h2
+          id="auth-title"
+          className="text-2xl font-semibold tracking-tight text-ink"
+        >
+          Welcome back
+        </h2>
+
+        <p className="mt-2 text-sm text-muted">
+          Sign in to manage your rentals and account.
+        </p>
       </div>
 
-      <div>
-        <label htmlFor="customer-login-email" className="mb-1.5 block text-xs font-medium text-ink">Email Address</label>
-        <input
-          id="customer-login-email"
-          type="email"
-          required
-          placeholder="your@email.com"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          className="w-full rounded-lg border border-line px-3 py-2.5 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-        />
-      </div>
-
-      <div>
-        <label htmlFor="customer-login-password" className="mb-1.5 block text-xs font-medium text-ink">Password</label>
-        <div className="relative">
-          <input
-            id="customer-login-password"
-            type={isPasswordVisible ? "text" : "password"}
-            required
-            placeholder="••••••••"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className="w-full rounded-lg border border-line px-3 py-2.5 pr-10 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          />
-          <button
-            type="button"
-            onClick={() => setIsPasswordVisible((visible) => !visible)}
-            aria-label={isPasswordVisible ? "Hide password" : "Show password"}
-            aria-pressed={isPasswordVisible}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-primary"
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label
+            htmlFor="login-email"
+            className="mb-2 block text-xs font-semibold text-ink"
           >
-            {isPasswordVisible ? <EyeOff size={16} /> : <Eye size={16} />}
-          </button>
+            Email address
+          </label>
+
+          <input
+            id="login-email"
+            type="email"
+            required
+            autoFocus
+            autoComplete="username"
+            placeholder="Enter your email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            className={inputStyle}
+          />
         </div>
-      </div>
 
-      {error && (
-        <p role="alert" className="text-xs text-red-600">
-          {error}
-        </p>
-      )}
-      {successMessage && (
-        <p role="status" className="text-sm text-primary">
-          {successMessage}
-        </p>
-      )}
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <label
+              htmlFor="login-password"
+              className="text-xs font-semibold text-ink"
+            >
+              Password
+            </label>
 
-      <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={onForgotPassword}
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              Forgot password?
+            </button>
+          </div>
+
+          <div className="relative">
+            <input
+              id="login-password"
+              type={showPassword ? "text" : "password"}
+              required
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className={`${inputStyle} pr-11`}
+            />
+
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted transition-colors hover:text-primary"
+            >
+              {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+            </button>
+          </div>
+        </div>
+
+        {error && <Message type="error">{error}</Message>}
+        {successMessage && (
+          <Message type="success">{successMessage}</Message>
+        )}
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className={buttonStyle}
+        >
+          {isSubmitting ? "Signing in..." : "Sign in"}
+        </button>
+      </form>
+
+      <p className="mt-5 text-center text-sm text-muted">
+        Don't have an account?{" "}
         <button
           type="button"
-          onClick={onForgotPassword}
-          className="text-xs font-medium text-primary hover:underline"
+          onClick={onSwitch}
+          className="font-semibold text-primary hover:underline"
         >
-          Forgot password?
+          Create account
         </button>
-      </div>
-
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="w-full rounded-lg bg-primary py-2.5 font-semibold text-white transition-all hover:bg-primary-hover"
-      >
-        {isSubmitting ? "Signing in..." : "Login"}
-      </button>
-
-      <div className="space-y-3 border-t border-line pt-4">
-        <p className="text-center text-xs text-muted">
-          Don't have an account?{" "}
-          <button
-            type="button"
-            onClick={onSwitch}
-            className="font-semibold text-primary hover:underline"
-          >
-            Create account
-          </button>
-        </p>
-        <p className="text-center text-xs text-muted">
-          By continuing, you agree to our{" "}
-          <a href="#" className="text-primary hover:underline">Terms</a> &{" "}
-          <a href="#" className="text-primary hover:underline">Privacy Policy</a>
-        </p>
-      </div>
-    </form>
+      </p>
+    </div>
   );
 }
 
 function RegisterForm({ onSwitch, onRegistered }) {
   const { register } = useAuth();
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
     if (isSubmitting) return;
 
     setError("");
     setIsSubmitting(true);
+
     try {
       await register({
         name: name.trim(),
@@ -307,12 +339,13 @@ function RegisterForm({ onSwitch, onRegistered }) {
         phone,
         password,
       });
+
       onRegistered();
     } catch (requestError) {
       setError(
         requestError.response?.data?.message ||
-          requestError.message ||
-          "Unable to create your account. Please try again.",
+        requestError.message ||
+        "Unable to create your account. Please try again."
       );
     } finally {
       setIsSubmitting(false);
@@ -320,99 +353,146 @@ function RegisterForm({ onSwitch, onRegistered }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
-      <div className="mb-4">
-        <h3 className="text-3xl font-bold text-ink">Register</h3>
-        <p className="mt-2 text-sm text-muted">Create your account to get started</p>
-      </div>
-
-      <div>
-        <label className="mb-1 block text-xs font-medium text-ink">Name</label>
-        <input
-          type="text"
-          required
-          autoComplete="name"
-          placeholder="Your name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-        />
-      </div>
-
-      <div>
-        <label className="mb-1 block text-xs font-medium text-ink">Email Address</label>
-        <input
-          type="email"
-          required
-          placeholder="your@email.com"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-        />
-      </div>
-
-      <div>
-        <label className="mb-1 block text-xs font-medium text-ink">Phone Number</label>
-        <input
-          type="tel"
-          required
-          placeholder="+91 98765 43210"
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
-          className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-        />
-      </div>
-
-      <div>
-        <label className="mb-1 block text-xs font-medium text-ink">Password</label>
-        <input
-          type="password"
-          required
-          minLength={6}
-          placeholder="••••••••"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          className="w-full rounded-lg border border-line px-3 py-2 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-        />
-      </div>
-
-      {error && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
-          {error}
+    <div>
+      <div className="mb-5">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+          Get started
         </p>
-      )}
 
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="w-full rounded-lg bg-primary py-2.5 font-semibold text-white transition-all hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {isSubmitting ? "Creating account..." : "Create Account"}
-      </button>
+        <h2
+          id="auth-title"
+          className="text-2xl font-semibold tracking-tight text-ink"
+        >
+          Create your account
+        </h2>
 
-      <div className="space-y-2 border-t border-line pt-3">
-        <p className="text-center text-xs text-muted">
-          Already have an account?{" "}
-          <button
-            type="button"
-            onClick={onSwitch}
-            className="font-semibold text-primary hover:underline"
+        <p className="mt-2 text-sm text-muted">
+          Sign up to start renting with RentEase.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <div>
+          <label
+            htmlFor="register-name"
+            className="mb-1.5 block text-xs font-semibold text-ink"
           >
-            Login here
-          </button>
-        </p>
-        <p className="text-center text-xs text-muted">
-          By registering, you agree to our{" "}
-          <a href="#" className="text-primary hover:underline">Terms</a> &{" "}
-          <a href="#" className="text-primary hover:underline">Privacy Policy</a>
-        </p>
-      </div>
-    </form>
+            Full name
+          </label>
+
+          <input
+            id="register-name"
+            type="text"
+            required
+            autoFocus
+            autoComplete="name"
+            placeholder="Enter your full name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            className={inputStyle}
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="register-email"
+            className="mb-1.5 block text-xs font-semibold text-ink"
+          >
+            Email address
+          </label>
+
+          <input
+            id="register-email"
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="Enter your email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            className={inputStyle}
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="register-phone"
+            className="mb-1.5 block text-xs font-semibold text-ink"
+          >
+            Phone number
+          </label>
+
+          <input
+            id="register-phone"
+            type="tel"
+            required
+            autoComplete="tel"
+            placeholder="Enter your phone number"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            className={inputStyle}
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="register-password"
+            className="mb-1.5 block text-xs font-semibold text-ink"
+          >
+            Password
+          </label>
+
+          <div className="relative">
+            <input
+              id="register-password"
+              type={showPassword ? "text" : "password"}
+              required
+              minLength={6}
+              autoComplete="new-password"
+              placeholder="Create a password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className={`${inputStyle} pr-11`}
+            />
+
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted transition-colors hover:text-primary"
+            >
+              {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+            </button>
+          </div>
+        </div>
+
+        {error && <Message type="error">{error}</Message>}
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className={buttonStyle}
+        >
+          {isSubmitting ? "Creating account..." : "Create account"}
+        </button>
+      </form>
+
+      <p className="mt-4 text-center text-sm text-muted">
+        Already have an account?{" "}
+        <button
+          type="button"
+          onClick={onSwitch}
+          className="font-semibold text-primary hover:underline"
+        >
+          Sign in
+        </button>
+      </p>
+    </div>
   );
 }
 
 function ForgotPasswordForm({ onSwitch }) {
   const { requestPasswordReset } = useAuth();
+
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -420,19 +500,21 @@ function ForgotPasswordForm({ onSwitch }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
     if (isSubmitting) return;
 
     setError("");
     setMessage("");
     setIsSubmitting(true);
+
     try {
       const response = await requestPasswordReset(email);
       setMessage(response.message);
     } catch (requestError) {
       setError(
         requestError.response?.data?.message ||
-          requestError.message ||
-          "Unable to request a password reset. Please try again.",
+        requestError.message ||
+        "Unable to request a password reset. Please try again."
       );
     } finally {
       setIsSubmitting(false);
@@ -440,44 +522,78 @@ function ForgotPasswordForm({ onSwitch }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="mb-6">
-        <h3 className="text-3xl font-bold text-ink">Reset password</h3>
-        <p className="mt-2 text-sm text-muted">
-          Enter your email to request a password reset link.
-        </p>
-      </div>
-      <div>
-        <label htmlFor="customer-reset-email" className="mb-1.5 block text-xs font-medium text-ink">
-          Email Address
-        </label>
-        <input
-          id="customer-reset-email"
-          type="email"
-          required
-          autoComplete="email"
-          placeholder="your@email.com"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          className="w-full rounded-lg border border-line px-3 py-2.5 text-sm text-ink transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-        />
-      </div>
-      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
-      {message && <p role="status" className="text-sm text-primary">{message}</p>}
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="w-full rounded-lg bg-primary py-2.5 font-semibold text-white transition-all hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {isSubmitting ? "Sending..." : "Send reset link"}
-      </button>
+    <div>
       <button
         type="button"
         onClick={onSwitch}
-        className="w-full text-center text-xs font-semibold text-primary hover:underline"
+        className="mb-5 flex items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-primary"
       >
-        Back to Login
+        <ArrowLeft size={16} />
+        Back to sign in
       </button>
-    </form>
+
+      <div className="mb-6">
+        <h2
+          id="auth-title"
+          className="text-2xl font-semibold tracking-tight text-ink"
+        >
+          Reset password
+        </h2>
+
+        <p className="mt-2 text-sm leading-6 text-muted">
+          Enter your registered email address to request a password reset.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label
+            htmlFor="reset-email"
+            className="mb-2 block text-xs font-semibold text-ink"
+          >
+            Email address
+          </label>
+
+          <input
+            id="reset-email"
+            type="email"
+            required
+            autoFocus
+            autoComplete="email"
+            placeholder="Enter your email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            className={inputStyle}
+          />
+        </div>
+
+        {error && <Message type="error">{error}</Message>}
+        {message && <Message type="success">{message}</Message>}
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className={buttonStyle}
+        >
+          {isSubmitting ? "Sending..." : "Send reset link"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function Message({ children, type }) {
+  const isError = type === "error";
+
+  return (
+    <p
+      role={isError ? "alert" : "status"}
+      className={`rounded-lg px-3 py-2.5 text-xs ${isError
+          ? "bg-red-50 text-red-700"
+          : "bg-primary/10 text-primary"
+        }`}
+    >
+      {children}
+    </p>
   );
 }

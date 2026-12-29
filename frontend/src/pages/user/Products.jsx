@@ -170,7 +170,7 @@ export default function Products() {
   const paginatedResults = results.slice(startIndex, startIndex + itemsPerPage);
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-8 md:px-6">
+    <div className="mx-auto max-w-[1400px] px-4 py-10 md:px-0">
       <div className="flex gap-6">
         {/* Sidebar */}
         <div className="hidden lg:block lg:w-64">
@@ -185,7 +185,7 @@ export default function Products() {
         </div>
 
         {/* Main */}
-        <div className="flex-1 space-y-6">
+        <div className="flex-1 space-y-4">
           <ShopToolbar
             city={filters.city}
             count={results.length}

@@ -14,7 +14,7 @@ const starterCategories = [
 ];
 
 const inputClassName =
-  "h-10 w-full rounded-lg border border-[#e8e6e0] bg-white px-3 text-sm text-[#1f2328] outline-none focus:border-[#526b45] focus:ring-2 focus:ring-[#526b45]/15";
+  "h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 export default function ManageCategoriesModal({
   categories,
@@ -134,7 +134,7 @@ export default function ManageCategoriesModal({
             autoFocus
             value={editingName}
             onChange={(event) => setEditingName(event.target.value)}
-            className="h-8 w-full min-w-36 rounded-md border border-[#e8e6e0] px-2 text-xs outline-none focus:border-[#526b45]"
+            className="h-8 w-full min-w-36 rounded-md border border-line px-2 text-xs outline-none focus:border-primary"
           />
         ) : (
           category.name
@@ -162,7 +162,7 @@ export default function ManageCategoriesModal({
               type="button"
               onClick={() => handleRename(category._id)}
               disabled={isSaving}
-              className="text-xs font-medium text-[#526b45] hover:underline disabled:opacity-50"
+              className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
             >
               Save
             </button>
@@ -274,7 +274,7 @@ export default function ManageCategoriesModal({
               <button
                 type="submit"
                 disabled={isSaving}
-                className="h-10 w-full rounded-lg bg-[#526b45] px-4 text-sm font-medium text-white hover:bg-[#465b3b] disabled:cursor-not-allowed disabled:opacity-60"
+                className="h-10 w-full rounded-lg bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Add category
               </button>
@@ -287,7 +287,7 @@ export default function ManageCategoriesModal({
                   setIsActive(event.target.checked);
                   setError("");
                 }}
-                className="h-4 w-4 accent-[#526b45]"
+                className="h-4 w-4 accent-primary"
               />
               Active
               <span className="text-[#77776d]">
@@ -306,7 +306,7 @@ export default function ManageCategoriesModal({
                 type="button"
                 onClick={handleAddStarterCategories}
                 disabled={isSaving}
-                className="shrink-0 rounded-lg border border-[#e8e6e0] px-3 py-2 text-xs font-medium text-[#414b32] hover:bg-[#f8f7f4] disabled:cursor-not-allowed disabled:opacity-50"
+                className="shrink-0 rounded-lg border border-line px-3 py-2 text-xs font-medium text-ink hover:bg-sage disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Add missing starter categories
               </button>

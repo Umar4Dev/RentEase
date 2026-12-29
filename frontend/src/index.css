@@ -4,33 +4,33 @@
  * =============================================
  * RENTEASE COLORS - CHANGE HERE ONLY
  * =============================================
- * Updated color scheme for professional rental platform
+ * Warm, cohesive 3-color system for rental platform
  */
 
 @theme {
-  /* Primary (Navbar, buttons, links) */
-  --color-primary: #0E8982;
-  --color-primary-hover: #0B716B;
+  /* Primary (Buttons, links, accents) - Warm Terracotta */
+  --color-primary: #D4845C;
+  --color-primary-hover: #C06F4A;
 
-  /* Accent (Secondary buttons, highlights) */
-  --color-accent: #3AA39A;
+  /* Accent (Highlights, secondary elements) - Soft Peach */
+  --color-accent: #E7BC93;
 
   /* Backgrounds */
-  --color-canvas: #F5F8FB;
-  /* Main application background */
+  --color-canvas: #FFF6EC;
+  /* Main application background - Warm off-white */
   --color-surface: #FFFFFF;
-  /* Cards, modals, navbar */
-  --color-sage: #DDF3F0;
-  /* Alternate sections, highlights */
+  /* Cards, modals, navbar - Pure white */
+  --color-sage: #F5E8DC;
+  /* Alternate sections, highlights - Light peachy beige */
 
   /* Text */
-  --color-ink: #292B2B;
-  /* Main text */
-  --color-muted: #6B7776;
-  /* Secondary text */
+  --color-ink: #2C1810;
+  /* Main text - Deep warm brown */
+  --color-muted: #7A6555;
+  /* Secondary text - Medium warm brown */
 
   /* Borders */
-  --color-line: #E2EAE9;
+  --color-line: #EBD9C8;
 
   /* Fonts */
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;

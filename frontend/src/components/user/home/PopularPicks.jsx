@@ -5,7 +5,7 @@ import ShopProductCard from "../../../components/user/shop/ShopProductCard";
 
 export default function PopularPicks({ products, isLoading, error }) {
   const [showAll, setShowAll] = useState(false);
-  const displayedProducts = showAll ? products : products.slice(0, 6);
+  const displayedProducts = showAll ? products : products.slice(0, 8);
 
   return (
     <section className="flex flex-col gap-8 md:gap-10">
@@ -13,30 +13,29 @@ export default function PopularPicks({ products, isLoading, error }) {
       <div className="text-center">
         <Reveal>
           <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-accent/10 px-4 py-2">
-            <span className="text-sm font-semibold text-accent">Rental Catalog</span>
+            <span className="text-sm font-semibold text-primary">Rental Catalog</span>
           </div>
         </Reveal>
         <Reveal delay={80}>
-          <h2 className="font-display text-4xl font-bold text-ink md:text-5xl">
+          <h2 className="font-display text-4xl font-bold text-ink md:text-4xl">
             Explore rentals
           </h2>
         </Reveal>
         <Reveal delay={160}>
-          <p className="mt-4 text-lg text-muted">
+          <p className="mt-2 text-lg text-muted">
             Browse products listed in the RentEase catalog
           </p>
         </Reveal>
       </div>
 
-      {/* Products Grid - 3 columns centered */}
       {error ? (
         <p role="alert" className="text-center text-sm text-red-700">{error}</p>
       ) : isLoading ? (
         <p role="status" className="text-center text-sm text-muted">Loading products…</p>
       ) : displayedProducts.length ? (
-        <div className="mx-auto grid w-full max-w-5xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mx-auto grid w-full max-w-7xl gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {displayedProducts.map((product, index) => (
-            <Reveal key={product.id} delay={240 + index * 60}>
+            <Reveal key={product.id} delay={(index % 4) * 80}>
               <ShopProductCard product={product} />
             </Reveal>
           ))}
@@ -46,7 +45,7 @@ export default function PopularPicks({ products, isLoading, error }) {
       )}
 
       {/* See More Button */}
-      {!showAll && products.length > 6 && (
+      {!showAll && products.length > 8 && (
         <Reveal delay={800}>
           <div className="text-center">
             <button

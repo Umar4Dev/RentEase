@@ -15,7 +15,6 @@ function Logo() {
 export default function UserFooter() {
   return (
     <footer className="mt-6 bg-ink md:mt-12">
-      {/* Mobile: compact */}
       <div className="flex flex-col gap-4 p-6 md:hidden">
         <Logo />
         <p className="text-xs leading-[18px] text-line">

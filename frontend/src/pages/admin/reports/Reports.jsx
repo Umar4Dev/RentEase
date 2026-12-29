@@ -55,23 +55,23 @@ export default function Reports() {
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {adminMetrics.map((metric) => (
-          <article key={metric.label} className="rounded-xl border border-[#e8e6e0] bg-white p-4">
-            <p className="text-xs text-[#6b6f65]">{metric.label}</p>
-            <p className="mt-1 text-xl font-semibold text-[#1f2328]">{metric.value}</p>
-            <p className={`mt-1 text-xs ${metric.positive ? "text-[#526b45]" : "text-[#6b6f65]"}`}>
+          <article key={metric.label} className="rounded-xl border border-line bg-white p-4">
+            <p className="text-xs text-muted">{metric.label}</p>
+            <p className="mt-1 text-xl font-semibold text-ink">{metric.value}</p>
+            <p className={`mt-1 text-xs ${metric.positive ? "text-primary" : "text-muted"}`}>
               {metric.note}
             </p>
           </article>
         ))}
       </section>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e8e6e0] bg-white p-3">
-        <label className="flex items-center gap-2 text-xs text-[#5b5f64]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white p-3">
+        <label className="flex items-center gap-2 text-xs text-muted">
           Reporting period
           <select
             value={range}
             onChange={(event) => setRange(Number(event.target.value))}
-            className="h-9 rounded-lg border border-[#e8e6e0] bg-white px-3 text-xs text-[#1f2328]"
+            className="h-9 rounded-lg border border-line bg-white px-3 text-xs text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
           >
             <option value={3}>Last 3 months</option>
             <option value={6}>Last 6 months</option>
@@ -80,7 +80,7 @@ export default function Reports() {
         <button
           type="button"
           onClick={downloadReport}
-          className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#526b45] px-3 text-xs font-medium text-white hover:bg-[#465b3b]"
+          className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-xs font-medium text-white hover:bg-primary-hover"
         >
           <Download size={15} />
           Export CSV
@@ -88,28 +88,28 @@ export default function Reports() {
       </div>
 
       <section className="grid gap-4 xl:grid-cols-2">
-        <article className="rounded-xl border border-[#e8e6e0] bg-white p-4">
-          <h2 className="mb-4 text-sm font-semibold text-[#1f2328]">Active rentals</h2>
+        <article className="rounded-xl border border-line bg-white p-4">
+          <h2 className="mb-4 text-sm font-semibold text-ink">Active rentals</h2>
           <ResponsiveContainer width="100%" height={240}>
             <LineChart data={visibleRows} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-              <CartesianGrid vertical={false} stroke="#e8e6e0" />
-              <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
+              <CartesianGrid vertical={false} stroke="#E8E5DB" />
+              <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#7A6555" }} />
               <YAxis hide />
               <Tooltip />
-              <Line type="monotone" dataKey="rentals" stroke="#526b45" strokeWidth={2} dot={{ r: 3 }} />
+              <Line type="monotone" dataKey="rentals" stroke="#D4845C" strokeWidth={2} dot={{ r: 3, fill: "#D4845C" }} />
             </LineChart>
           </ResponsiveContainer>
         </article>
 
-        <article className="rounded-xl border border-[#e8e6e0] bg-white p-4">
-          <h2 className="mb-4 text-sm font-semibold text-[#1f2328]">Monthly revenue (₹ Lakhs)</h2>
+        <article className="rounded-xl border border-line bg-white p-4">
+          <h2 className="mb-4 text-sm font-semibold text-ink">Monthly revenue (₹ Lakhs)</h2>
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={visibleRows} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-              <CartesianGrid vertical={false} stroke="#e8e6e0" />
-              <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
+              <CartesianGrid vertical={false} stroke="#E8E5DB" />
+              <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#7A6555" }} />
               <YAxis hide />
               <Tooltip />
-              <Bar dataKey="revenue" fill="#b7a17c" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="revenue" fill="#D4845C" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </article>

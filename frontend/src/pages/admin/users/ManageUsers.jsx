@@ -190,7 +190,7 @@ export default function ManageUsers() {
             className={`flex h-7 w-7 items-center justify-center rounded-md ${
               isActive
                 ? "text-[#ba1a1a] hover:bg-[#ffedea]"
-                : "text-[#526b45] hover:bg-[#e7eadf]"
+                : "text-primary hover:bg-sage"
             }`}
           >
             <ActionIcon size={15} />
@@ -225,7 +225,7 @@ export default function ManageUsers() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search name, email, phone or ID"
-            className="h-9 w-full rounded-lg border border-[#e8e6e0] bg-[#f8f7f4] pl-9 pr-3 text-xs outline-none focus:ring-2 focus:ring-[#526b45]/20"
+            className="h-9 w-full rounded-lg border border-line bg-sage pl-9 pr-3 text-xs outline-none focus:ring-2 focus:ring-primary/20"
           />
         </label>
         <select

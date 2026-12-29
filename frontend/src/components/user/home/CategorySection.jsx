@@ -1,33 +1,51 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
-import Reveal from "../../common/Reveal";
+import {
+  ArrowDown, ArrowRight, ArrowUp, Bed, ImageOff,
+  Lamp, Refrigerator, Sofa, Tv, WashingMachine,
+} from "lucide-react";
 import { categoriesApi } from "../../../api/modules/categories";
 import { getCategorySlug } from "./categoryIcons";
+import roommatesImage from "../../../assets/roommates.jpg";
 
-// 12 fills complete rows at 3, 4 and 6 columns
-const VISIBLE_LIMIT = 12;
+const LIMIT = 12;
+const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3";
 
-const GRID = "grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6";
-const TILE = "aspect-[6/5] w-full rounded-xl";
+const DECOR = [
+  [Sofa, "left-[2%] top-24 -rotate-12"],
+  [Lamp, "right-[3%] top-20 rotate-12"],
+  [Refrigerator, "left-[3%] bottom-10 rotate-6"],
+  [Bed, "right-[2%] top-1/2 -rotate-6"],
+  [Tv, "right-[12%] bottom-4 rotate-6"],
+  [WashingMachine, "left-[28%] bottom-3 -rotate-12"],
+];
 
-// categoryId / category may arrive as an id string or a populated object
-function getProductCategoryId(product) {
-  const value = product.categoryId || product.category;
-  const id = value?._id || value?.id || value;
-  return id ? String(id) : "";
-}
-
-function CategorySkeleton() {
+function Decoration() {
   return (
-    <div
-      aria-hidden="true"
-      className={`${TILE} bg-[#edf2f0] motion-safe:animate-pulse`}
-    />
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+      <svg
+        viewBox="0 0 1440 90"
+        preserveAspectRatio="none"
+        className="absolute inset-x-0 top-0 h-12 w-full sm:h-20"
+      >
+        <path
+          d="M0 0H1440V30C1140 110 900 0 600 35C360 65 160 80 0 45Z"
+          fill="var(--color-canvas)"
+        />
+      </svg>
+      {DECOR.map(([Icon, position]) => (
+        <Icon
+          key={position}
+          size={52}
+          strokeWidth={1}
+          className={`absolute text-primary/25 ${position}`}
+        />
+      ))}
+    </div>
   );
 }
 
-function CategoryItem({ category, count }) {
+function CategoryCard({ category }) {
   const image = category.image || category.imageUrl || "";
   const [failedImage, setFailedImage] = useState("");
   const hasImage = Boolean(image) && image !== failedImage;
@@ -35,39 +53,34 @@ function CategoryItem({ category, count }) {
   return (
     <Link
       to={`/shop?category=${encodeURIComponent(getCategorySlug(category))}`}
-      className={`${TILE} group relative flex min-w-0 flex-col overflow-hidden bg-primary p-2 text-center text-white shadow-sm ring-1 ring-inset ring-white/15 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:transition motion-safe:hover:-translate-y-0.5 sm:p-3 ${hasImage ? "justify-end" : "items-center justify-center"
-        }`}
+      className="group flex h-[76px] items-center gap-3 rounded-xl border-b-2 border-transparent bg-surface px-3 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transform-none"
     >
-      {hasImage && (
-        <>
+      <span className="flex size-12 shrink-0 items-center justify-center">
+        {hasImage ? (
           <img
             src={image}
             alt=""
             loading="lazy"
             onError={() => setFailedImage(image)}
-            className="absolute inset-0 h-full w-full object-cover"
+            className="size-full object-contain transition-transform duration-300 group-hover:scale-110 motion-reduce:transform-none"
           />
-          <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-        </>
-      )}
-
-      <h3 className="relative line-clamp-3 max-w-full break-words text-xs font-semibold leading-snug sm:text-sm">
+        ) : (
+          <ImageOff size={22} strokeWidth={1.4} className="text-accent" aria-hidden="true" />
+        )}
+      </span>
+      <span className="line-clamp-2 min-w-0 flex-1 text-xs font-medium leading-4 text-ink">
         {category.name}
-      </h3>
-      {count > 0 && (
-        <p className="relative mt-1 text-[11px] text-white/85 sm:text-xs">
-          {count} {count === 1 ? "item" : "items"}
-        </p>
-      )}
+      </span>
+      <ArrowRight
+        size={14}
+        aria-hidden="true"
+        className="hidden shrink-0 text-primary opacity-0 transition-opacity group-hover:opacity-100 sm:block"
+      />
     </Link>
   );
 }
 
-export default function CategorySection({
-  products = [],
-  productsLoading = false,
-  productsError = "",
-}) {
+export default function CategorySection() {
   const [categories, setCategories] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -79,7 +92,7 @@ export default function CategorySection({
     categoriesApi
       .list()
       .then((data) => {
-        if (active) setCategories(data.categories);
+        if (active) setCategories(data.categories || []);
       })
       .catch((requestError) => {
         if (active) {
@@ -98,111 +111,93 @@ export default function CategorySection({
     };
   }, []);
 
-  const activeCategories = categories.filter(
-    (category) => category.isActive !== false,
-  );
-
-  const productCounts = useMemo(() => {
-    const counts = new Map();
-
-    products.forEach((product) => {
-      const id = getProductCategoryId(product);
-      if (product.isActive === false || !id) return;
-
-      counts.set(id, (counts.get(id) || 0) + 1);
-    });
-
-    return counts;
-  }, [products]);
-
-  const loading = isLoading || productsLoading;
-  const getCount = (category) =>
-    productsError ? 0 : productCounts.get(String(category._id)) || 0;
-
-  // Only categories with stock, biggest first. If no count matches at all
-  // (products failed or not linked), list every name instead of a blank section.
-  const availableCategories = activeCategories
-    .filter((category) => getCount(category) > 0)
-    .sort((a, b) => getCount(b) - getCount(a));
-  const shownCategories = availableCategories.length
-    ? availableCategories
-    : activeCategories;
-
-  const canExpand = shownCategories.length > VISIBLE_LIMIT;
-  const visibleCategories = expanded
-    ? shownCategories
-    : shownCategories.slice(0, VISIBLE_LIMIT);
+  const allCategories = categories.filter((category) => category.isActive !== false);
+  const visible = expanded ? allCategories : allCategories.slice(0, LIMIT);
+  const Arrow = expanded ? ArrowUp : ArrowDown;
 
   return (
-    <section id="categories" aria-labelledby="category-section-title">
-      <Reveal>
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h2
-              id="category-section-title"
-              className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
-            >
-              Explore our categories
-            </h2>
-            <p className="mt-1 text-sm text-muted">
-              Everything you need to make a place feel like home.
+    <section
+      id="categories"
+      aria-labelledby="category-section-title"
+      className="relative isolate mx-[calc(50%-50vw)] w-screen bg-sage pb-14 pt-24"
+    >
+      <Decoration />
+
+      <div className="mx-auto max-w-6xl px-4">
+        <h2
+          id="category-section-title"
+          className="mb-8 text-center font-display text-2xl font-semibold text-ink"
+        >
+          Explore <span className="text-primary-hover">our Top Categories</span>
+        </h2>
+
+        <div className="grid gap-6 lg:grid-cols-[280px_1fr] lg:items-start">
+          {/* text and arch photo, no box */}
+          <div className="flex h-[340px] flex-col lg:sticky lg:top-24">
+            <h3 className="font-display text-xl font-semibold leading-snug text-ink">
+              Set up your home, together.
+            </h3>
+            <p className="mt-1 text-xs leading-5 text-muted">
+              Furniture and appliances for as long as you stay.
             </p>
+
+            <div className="relative mx-3 mt-5 min-h-0 flex-1">
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 -translate-y-2 translate-x-3 rounded-b-2xl rounded-t-full border border-primary"
+              />
+              <img
+                src={roommatesImage}
+                alt="Flatmates relaxing at home"
+                loading="lazy"
+                className="relative size-full rounded-b-2xl rounded-t-full object-cover"
+              />
+            </div>
+
+            <Link
+              to="/shop"
+              className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-ink hover:text-primary-hover"
+            >
+              Browse all
+              <ArrowRight size={14} className="text-primary" aria-hidden="true" />
+            </Link>
           </div>
 
-          <Link
-            to="/shop"
-            className="inline-flex shrink-0 items-center gap-1 py-1 text-sm font-semibold text-primary hover:underline"
-          >
-            Shop all
-            <ArrowUpRight size={16} aria-hidden="true" />
-          </Link>
-        </div>
-      </Reveal>
+          <div className="min-w-0">
+            {error ? (
+              <p role="alert" className="text-sm text-red-700">{error}</p>
+            ) : isLoading ? (
+              <div className={GRID}>
+                {Array.from({ length: LIMIT }, (_, index) => (
+                  <div key={index} className="h-[76px] animate-pulse rounded-xl bg-surface" />
+                ))}
+              </div>
+            ) : visible.length === 0 ? (
+              <p className="text-sm text-muted">No categories available right now.</p>
+            ) : (
+              <ul className={GRID}>
+                {visible.map((category) => (
+                  <li key={category._id} className="min-w-0">
+                    <CategoryCard category={category} />
+                  </li>
+                ))}
+              </ul>
+            )}
 
-      {error ? (
-        <p role="alert" className="py-6 text-sm text-red-700">
-          {error}
-        </p>
-      ) : loading ? (
-        <div className={GRID} role="status" aria-label="Loading categories">
-          {Array.from({ length: VISIBLE_LIMIT }, (_, index) => (
-            <CategorySkeleton key={index} />
-          ))}
+            {allCategories.length > LIMIT && !error && (
+              <button
+                type="button"
+                onClick={() => setExpanded((value) => !value)}
+                aria-expanded={expanded}
+                className="mx-auto mt-5 flex items-center gap-2 text-sm font-semibold text-ink hover:text-primary-hover"
+              >
+                {expanded ? "View fewer categories" : "View more categories"}
+                <Arrow size={15} className="text-primary" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
-      ) : activeCategories.length === 0 ? (
-        <p className="rounded-xl bg-sage/20 px-4 py-8 text-center text-sm text-muted">
-          No categories available right now.
-        </p>
-      ) : (
-        <>
-          <ul id="category-list" className={GRID}>
-            {visibleCategories.map((category) => (
-              <li key={category._id} className="min-w-0">
-                <CategoryItem category={category} count={getCount(category)} />
-              </li>
-            ))}
-          </ul>
-
-          {canExpand && (
-            <button
-              type="button"
-              onClick={() => setExpanded((value) => !value)}
-              aria-expanded={expanded}
-              aria-controls="category-list"
-              className="mx-auto mt-6 flex items-center gap-1.5 rounded-full border border-primary/25 px-5 py-2.5 text-sm font-semibold text-primary hover:bg-primary/5"
-            >
-              {expanded
-                ? "Show fewer"
-                : `Show all ${shownCategories.length} categories`}
-              <ChevronDown
-                size={16}
-                aria-hidden="true"
-                className={expanded ? "rotate-180" : ""}
-              />
-            </button>
-          )}
-        </>
-      )}
+      </div>
     </section>
   );
 }

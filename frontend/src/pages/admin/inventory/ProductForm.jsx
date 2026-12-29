@@ -27,7 +27,7 @@ const emptyForm = {
 };
 
 const inputClassName =
-  "mt-1.5 w-full rounded-lg border border-[#e8e6e0] bg-white px-3 py-2 text-sm text-[#1f2328] outline-none focus:border-[#526b45] focus:ring-2 focus:ring-[#526b45]/15";
+  "mt-1.5 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 function readImageFile(file) {
   return new Promise((resolve, reject) => {
@@ -256,7 +256,7 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
         <p className="text-sm text-[#5b5f64]">
           {error || "This product is not available to your account."}
         </p>
-        <Link to={basePath} className="text-sm font-medium text-[#526b45] hover:underline">
+        <Link to={basePath} className="text-sm font-medium text-primary hover:underline">
           {backLabel}
         </Link>
       </div>
@@ -268,7 +268,7 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
       <div>
         <Link
           to={basePath}
-          className="text-xs font-medium text-[#526b45] hover:underline"
+          className="text-xs font-medium text-primary hover:underline"
         >
           ← {backLabel}
         </Link>
@@ -391,7 +391,7 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
                     type="checkbox"
                     checked={form.tenureOptions.includes(tenure)}
                     onChange={() => toggleTenure(tenure)}
-                    className="h-4 w-4 accent-[#526b45]"
+                    className="h-4 w-4 accent-primary"
                   />
                   {tenure} months
                 </label>
@@ -429,10 +429,10 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
                 className={`mt-2 flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-[#c9c7bd] bg-[#f8f7f4] px-5 py-7 text-center transition-colors ${
                   form.images.length >= MAX_IMAGES
                     ? "cursor-not-allowed opacity-60"
-                    : "cursor-pointer hover:border-[#526b45] hover:bg-[#f3f4ef]"
+                    : "cursor-pointer hover:border-primary hover:bg-sage"
                 }`}
               >
-                <span className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#526b45]">
+                <span className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white text-primary">
                   <ImagePlus size={20} />
                 </span>
                 <span className="text-sm font-medium text-[#1f2328]">
@@ -509,7 +509,7 @@ export default function ProductForm({ basePath = "/admin/inventory" }) {
               isSubmitting ||
               !categories.length
             }
-            className="rounded-lg bg-[#526b45] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#465b3b] disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting
               ? "Saving…"

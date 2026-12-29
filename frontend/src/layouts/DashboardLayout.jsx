@@ -30,7 +30,7 @@ export default function DashboardLayout({ role = "admin" }) {
   };
 
   return (
-    <div className="fixed inset-0 flex overflow-hidden bg-[#f8f7f4] font-sans text-[#1f2328]">
+    <div className="fixed inset-0 flex overflow-hidden bg-canvas font-sans text-ink">
       <Sidebar items={items} />
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <Topbar

@@ -1,84 +1,128 @@
-import { Search, ChevronDown, SlidersHorizontal, Grid3x3, LayoutGrid } from "lucide-react";
+
+import { useSearchParams } from "react-router-dom";
+import {
+  Search,
+  ChevronDown,
+  SlidersHorizontal,
+} from "lucide-react";
+
 import Reveal from "../../common/Reveal";
 import { sortOptions } from "../../../data/products";
 
-function SearchField({ value, onChange, placeholder }) {
-  return (
-    <div className="relative flex-1">
-      <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" strokeWidth={2} />
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="h-11 w-full rounded-xl border border-line bg-white pl-11 pr-4 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10"
-      />
-    </div>
-  );
-}
+const titles = {
+  furniture: "Furniture on rent",
+  appliances: "Appliances on rent",
+};
 
-function SortSelect({ value, onChange }) {
-  return (
-    <div className="relative">
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label="Sort products"
-        className="h-11 cursor-pointer appearance-none rounded-xl border border-line bg-white pl-4 pr-10 text-sm font-medium text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10"
-      >
-        {sortOptions.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown size={18} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" strokeWidth={2} />
-    </div>
-  );
-}
+const inputStyle =
+  "h-10 border border-line bg-white text-sm text-ink outline-none transition-colors hover:border-primary focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 export default function ShopToolbar({
-  city, count, query, setQuery, sort, setSort, activeFilters, filtersOpen, onToggleFilters, mobilePanel,
+  city,
+  count,
+  query,
+  setQuery,
+  sort,
+  setSort,
+  activeFilters,
+  filtersOpen,
+  onToggleFilters,
+  mobilePanel,
 }) {
+  const [searchParams] = useSearchParams();
+
+  const title =
+    titles[searchParams.get("category")] ||
+    "Rent furniture & appliances";
+
   return (
-    <Reveal className="space-y-4">
-      {/* Header */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-ink lg:text-4xl">
-            {city ? `Rentals in ${city}` : "All Rentals"}
+    <Reveal>
+      {/* Main heading and toolbar */}
+      <div className="flex flex-col gap-4 border-b border-line pb-5 lg:flex-row lg:items-center lg:justify-between">
+
+        {/* Heading */}
+        <div className="min-w-0">
+          <h1 className="font-display text-xl font-semibold text-ink sm:text-2xl">
+            {title}
+            {city && (
+              <span className="text-primary">
+                {" "}in {city}
+              </span>
+            )}
           </h1>
-          <p className="mt-1 text-sm text-muted">
-            {count} {count === 1 ? "product" : "products"} available
+
+          <p className="mt-1 text-xs text-muted sm:text-sm">
+            Monthly rental plans
+            <span className="mx-2 text-line">·</span>
+            {count} {count === 1 ? "product" : "products"}
           </p>
         </div>
 
-        {/* Desktop Controls */}
-        <div className="hidden items-center gap-3 lg:flex">
-          <SearchField value={query} onChange={setQuery} placeholder="Search products..." />
-          <SortSelect value={sort} onChange={setSort} />
-        </div>
-      </div>
+        {/* Search and Sort */}
+        <div className="flex w-full items-center gap-2.5 lg:w-auto lg:shrink-0">
 
-     
-      <div className="flex flex-col gap-3 lg:hidden">
-        <SearchField value={query} onChange={setQuery} placeholder="Search products..." />
-        <div className="flex gap-3">
+          {/* Search */}
+          <div className="relative min-w-0 flex-1 lg:w-56 lg:flex-none">
+            <Search
+              size={16}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+            />
+
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search products..."
+              aria-label="Search products"
+              className={`${inputStyle} w-full rounded-lg pl-10 pr-3 placeholder:text-muted`}
+            />
+          </div>
+
+          {/* Sort */}
+          <div className="relative w-[145px] shrink-0 sm:w-40">
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              aria-label="Sort products"
+              className={`${inputStyle} w-full cursor-pointer appearance-none rounded-lg pl-3 pr-9`}
+            >
+              {sortOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+
+            <ChevronDown
+              size={15}
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
+            />
+          </div>
+
+          {/* Mobile Filters */}
           <button
             type="button"
             onClick={onToggleFilters}
             aria-expanded={filtersOpen}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition-all ${
-              activeFilters > 0 || filtersOpen 
-                ? "border-primary bg-primary text-white" 
-                : "border-line bg-white text-ink hover:border-primary/40"
-            }`}
+            className={`flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors lg:hidden ${filtersOpen || activeFilters > 0
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-line bg-white text-ink hover:border-primary"
+              }`}
           >
-            <SlidersHorizontal size={18} strokeWidth={2} />
-            Filters{activeFilters > 0 ? ` (${activeFilters})` : ""}
+            <SlidersHorizontal size={15} />
+            <span className="hidden xs:inline">Filters</span>
+
+            {activeFilters > 0 && (
+              <span className="text-xs">
+                ({activeFilters})
+              </span>
+            )}
           </button>
-          <SortSelect value={sort} onChange={setSort} />
         </div>
+      </div>
+
+      {/* Mobile filter panel */}
+      <div className="mt-3 lg:hidden">
         {mobilePanel}
       </div>
     </Reveal>

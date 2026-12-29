@@ -1,156 +1,91 @@
 import { useState } from "react";
-import { ChevronDown, HelpCircle, Mail } from "lucide-react";
-import Reveal from "../../common/Reveal";
+import { Plus } from "lucide-react";
 
 const faqs = [
   {
-    question: "How does the rental process work?",
+    question: "How does renting work?",
     answer:
-      "Browse products, choose tenure (3/6/12 months), add to cart, and schedule delivery. We deliver, set up, and you start using! When done, extend or return with free pickup.",
-    icon: "🏠",
+      "Choose a product, pick a tenure, add it to your cart and schedule delivery. When your plan ends, you can return the item or extend the rental.",
+  },
+  {
+    question: "Which tenure options are available?",
+    answer:
+      "Options vary by product. You can see the available plans on each product page before adding it to your cart.",
   },
   {
     question: "What is the security deposit?",
     answer:
-      "Varies by product - typically 1.5-2x monthly rent. Paid with first month's rent, 100% refundable when you return items in good condition. Usually refunded within 7-10 days.",
-    icon: "💰",
+      "Each product has its own security deposit, shown on the product page along with the monthly rent.",
   },
   {
-    question: "Can I extend my rental period?",
-    answer:
-      "Yes! Extend anytime with one click from your dashboard. Choose 3, 6, or 12 months more. Same monthly rate, no extra deposit needed. Changes take effect immediately.",
-    icon: "📅",
+    question: "How do I schedule delivery?",
+    answer: "You choose your delivery date and location during checkout.",
   },
   {
-    question: "What if something breaks?",
-    answer:
-      "Normal wear is covered. For damages, contact us immediately - we repair free in most cases. Only intentional misuse affects your deposit. We're here to help, not penalize.",
-    icon: "🔧",
+    question: "What if a product needs maintenance?",
+    answer: "You can raise a maintenance request for any of your active rentals.",
   },
   {
-    question: "Is delivery really free?",
+    question: "Can I extend or return my rental?",
     answer:
-      "Yes! Free delivery, assembly, and installation across Mumbai, Pune, and Bengaluru. Free pickup too when you return. No hidden charges, ever.",
-    icon: "🚚",
-  },
-  {
-    question: "How fast can I get delivery?",
-    answer:
-      "Most products delivered within 48 hours. Choose your preferred date and time slot during checkout. We'll confirm and send tracking details.",
-    icon: "⚡",
+      "Yes. You can request an extension to continue renting, or schedule a pickup to return the item.",
   },
 ];
-
-function FAQItem({ faq, index, isOpen, onToggle }) {
-  return (
-    <Reveal delay={index * 60}>
-      <div className="overflow-hidden rounded-xl border-2 border-line bg-white transition-all duration-300 hover:border-primary/40 hover:shadow-md">
-        <button
-          onClick={onToggle}
-          className="flex w-full items-start justify-between gap-4 p-6 text-left transition-colors hover:bg-sage/20"
-          aria-expanded={isOpen}
-        >
-          <div className="flex items-start gap-4">
-            <span className="shrink-0 text-2xl">{faq.icon}</span>
-            <div>
-              <span className="text-base font-semibold text-ink md:text-lg">
-                {faq.question}
-              </span>
-            </div>
-          </div>
-          <ChevronDown
-            size={24}
-            strokeWidth={2}
-            className={`shrink-0 text-primary transition-transform duration-300 ${
-              isOpen ? "rotate-180" : ""
-            }`}
-          />
-        </button>
-        
-        <div
-          className={`grid transition-all duration-300 ease-in-out ${
-            isOpen
-              ? "grid-rows-[1fr] opacity-100"
-              : "grid-rows-[0fr] opacity-0"
-          }`}
-        >
-          <div className="overflow-hidden">
-            <div className="border-t border-line px-6 pb-6 pt-4">
-              <p className="text-sm leading-relaxed text-muted">
-                {faq.answer}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Reveal>
-  );
-}
 
 export default function FAQ() {
   const [openIndex, setOpenIndex] = useState(0);
 
   return (
-    <section className="rounded-3xl bg-gradient-to-br from-sage/10 via-white to-primary/5 p-8 md:p-12">
+    <section aria-labelledby="faq-title" className="rounded-3xl bg-[#F5E8DC] px-5 py-10 sm:px-8 lg:py-14">
       <div className="mx-auto max-w-3xl">
-        <div className="mb-10 text-center">
-          <Reveal>
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 shadow-sm">
-              <HelpCircle size={18} className="text-primary" />
-              <span className="text-sm font-medium text-primary">FAQ</span>
-            </div>
-          </Reveal>
-          <Reveal delay={80}>
-            <h2 className="font-display text-3xl font-semibold text-ink md:text-4xl">
-              Frequently asked questions
-            </h2>
-          </Reveal>
-          <Reveal delay={160}>
-            <p className="mt-3 text-base text-muted">
-              Everything you need to know about renting with us
-            </p>
-          </Reveal>
-        </div>
+        <h2
+          id="faq-title"
+          className="text-center font-display text-2xl font-semibold tracking-tight text-primary sm:text-3xl"
+        >
+          Frequently asked questions
+        </h2>
 
-        <div className="space-y-4">
-          {faqs.map((faq, index) => (
-            <FAQItem
-              key={faq.question}
-              faq={faq}
-              index={index}
-              isOpen={openIndex === index}
-              onToggle={() => setOpenIndex(openIndex === index ? -1 : index)}
-            />
-          ))}
-        </div>
+        <div className="mt-8 divide-y divide-line border-y border-line">
+          {faqs.map(({ question, answer }, index) => {
+            const isOpen = openIndex === index;
 
-        {/* Contact CTA */}
-        <Reveal delay={faqs.length * 60 + 100}>
-          <div className="mt-10 rounded-2xl border-2 border-primary/20 bg-white p-6 text-center md:p-8">
-            <Mail size={40} className="mx-auto mb-4 text-primary" />
-            <h3 className="font-display text-xl font-semibold text-ink">
-              Still have questions?
-            </h3>
-            <p className="mt-2 text-sm text-muted">
-              Our support team is here to help you 24/7
-            </p>
-            <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-              <a
-                href="mailto:support@rentease.in"
-                className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 font-medium text-white transition-all hover:-translate-y-0.5 hover:shadow-lg"
-              >
-                <Mail size={18} />
-                Email Us
-              </a>
-              <button className="inline-flex items-center gap-2 rounded-lg border-2 border-line px-6 py-3 font-medium text-ink transition-colors hover:border-primary hover:text-primary">
-                <svg className="size-5" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
-                </svg>
-                Live Chat
-              </button>
-            </div>
-          </div>
-        </Reveal>
+            return (
+              <div key={question}>
+                <h3>
+                  <button
+                    type="button"
+                    id={`faq-button-${index}`}
+                    onClick={() => setOpenIndex(isOpen ? -1 : index)}
+                    aria-expanded={isOpen}
+                    aria-controls={`faq-answer-${index}`}
+                    className="flex w-full items-center justify-between gap-6 py-5 text-left text-base font-medium text-ink transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    {question}
+                    <Plus
+                      size={20}
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                      className={`shrink-0 text-primary transition-transform duration-300 ${isOpen ? "rotate-45" : ""
+                        }`}
+                    />
+                  </button>
+                </h3>
+
+                <div
+                  id={`faq-answer-${index}`}
+                  role="region"
+                  aria-labelledby={`faq-button-${index}`}
+                  className={`grid transition-all duration-300 motion-reduce:transition-none ${isOpen ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]"
+                    }`}
+                >
+                  <div className="overflow-hidden">
+                    <p className="pb-5 pr-10 text-sm leading-6 text-muted">{answer}</p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

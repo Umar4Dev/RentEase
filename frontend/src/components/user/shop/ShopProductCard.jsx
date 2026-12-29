@@ -1,40 +1,41 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Heart } from "lucide-react";
 import { formatINR } from "../../../data/products";
 import { useCart } from "../../../context/CartContext";
 import { useAuth } from "../../../context/AuthContext";
-import { useWishlist } from "../../../context/WishlistContext";
 import { requestLogin } from "../../../utils/authPrompt";
 
 export default function ShopProductCard({ product }) {
   const { items, addItem, removeItem } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const tenureMonths = product.tenureOptions?.[0] ?? 3;
-  const isInCart = items.some(
-    (item) => item.product === product.id && item.tenureMonths === tenureMonths,
-  );
-  const { productIds, toggleWishlist } = useWishlist();
-  const isWishlisted = productIds.includes(product.id);
-  console.log(items.image, "items");
-  const addToCart = () => {
-    const addProduct = () => {
-      addItem({
-        product: product.id,
-        name: product.name,
-        city: product.city,
-        image: product.image,
-        monthlyRent: product.price,
-        securityDeposit: product.deposit,
-        tenureMonths,
-        quantity: 1,
-      });
-    };
 
-    if (isInCart) {
-      removeItem(product.id, tenureMonths);
+  const id = product.id ?? product._id;
+  const image = product.image ?? product.images?.[0];
+  const rent = product.price ?? product.monthlyRent;
+  const deposit = product.deposit ?? product.securityDeposit;
+  const tenures = product.tenureOptions ?? [];
+  const inStock = product.inStock ?? product.stock > 0;
+
+  const cartItem = items.find((item) => item.product === id);
+  const needsChoice = tenures.length > 1 && !cartItem;
+
+  const handleClick = () => {
+    if (cartItem) {
+      removeItem(id, cartItem.tenureMonths);
       return;
     }
+
+    const addProduct = () =>
+      addItem({
+        product: id,
+        name: product.name,
+        city: product.city,
+        image,
+        monthlyRent: rent,
+        securityDeposit: deposit,
+        tenureMonths: tenures[0],
+        quantity: 1,
+      });
 
     if (!user) {
       requestLogin(() => {
@@ -46,104 +47,66 @@ export default function ShopProductCard({ product }) {
 
     addProduct();
   };
+
+  let label = "Add to cart";
+  if (cartItem) label = "Remove from cart";
+  else if (!inStock || !tenures.length) label = "Unavailable";
+
   return (
-    <div className="group flex h-full flex-col overflow-hidden rounded-xl bg-white shadow-sm transition-all hover:shadow-md">
-      {/* Product Image */}
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl bg-white p-2 shadow-[0_4px_20px_rgba(0,40,36,0.12)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_12px_30px_rgba(0,40,36,0.22)] motion-reduce:transform-none">
       <Link
-        to={`/product/${product.id}`}
-        className="relative aspect-[4/3] w-full overflow-hidden bg-sage/10"
+        to={`/product/${id}`}
+        className="relative block aspect-[16/10] overflow-hidden rounded-xl bg-sage"
       >
-        {/* Badge */}
-        {product.inStock ? (
-          <div className="absolute left-3 top-3 z-10 rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-white">
-            In stock
-          </div>
-        ) : (
-          <div className="absolute left-3 top-3 z-10 rounded-lg bg-muted px-2.5 py-1 text-xs font-semibold text-white">
-            Limited
-          </div>
-        )}
-
-        {/* Wishlist */}
-        <button
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            toggleWishlist(product.id);
-          }}
-          className="absolute right-3 top-3 z-10 flex size-9 items-center justify-center rounded-full bg-white transition-all hover:bg-primary hover:text-white"
-          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          aria-pressed={isWishlisted}
-        >
-          <Heart
-            size={18}
-            strokeWidth={2}
-            fill={isWishlisted ? "currentColor" : "none"}
-          />
-        </button>
-
-        {product.image ? (
+        {image && (
           <img
-            src={product.image}
+            src={image}
             alt={product.name}
+            loading="lazy"
             className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
-        ) : (
-          <div className="flex size-full items-center justify-center">
-            <span className="font-display text-6xl text-primary/10">R</span>
-          </div>
+        )}
+
+        {tenures.length > 0 && (
+          <span className="absolute bottom-2 right-2 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-primary shadow">
+            {tenures.join(" · ")} months
+          </span>
         )}
       </Link>
 
-      {/* Product Info */}
-      <div className="flex flex-1 flex-col p-4">
-        {/* Category */}
-        <p className="text-xs uppercase tracking-wide text-muted">
-          {product.categoryLabel || "FURNITURE"}
-        </p>
-
-        {/* Name */}
-        <Link to={`/product/${product.id}`}>
-          <h3 className="mt-1 line-clamp-2 font-semibold text-ink transition-colors group-hover:text-primary">
+      <div className="flex flex-1 flex-col px-1.5 pb-1 pt-2.5">
+        <Link to={`/product/${id}`}>
+          <h3
+            title={product.name}
+            className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-ink group-hover:text-primary"
+          >
             {product.name}
           </h3>
         </Link>
 
-        {/* Pricing */}
-        <div className="mt-auto pt-3">
-          <div className="flex items-baseline gap-1">
-            <span className="font-display text-xl font-bold text-ink">
-              {formatINR(product.price)}
-            </span>
-            <span className="text-xs text-muted">/ month</span>
-          </div>
-          <p className="mt-1 text-xs text-muted">
-            Deposit {formatINR(product.deposit || product.price * 2)}
+        <p className="mt-1 line-clamp-2 min-h-8 text-[11px] leading-4 text-muted">
+          {product.description}
+        </p>
+
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <p className="text-lg font-bold text-primary">
+            {formatINR(rent)}
+            <span className="text-[11px] font-normal text-muted">/mo</span>
           </p>
+          {deposit != null && (
+            <p className="text-[11px] text-muted">Deposit {formatINR(deposit)}</p>
+          )}
         </div>
 
-        {/* Buttons */}
-        <div className="mt-3 flex gap-2">
-          <button
-            onClick={addToCart}
-            disabled={!product.inStock}
-            aria-pressed={isInCart}
-            className="flex-[2] rounded-lg bg-primary py-2.5 text-sm font-semibold text-white transition-all hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {!product.inStock
-              ? "Unavailable"
-              : isInCart
-                ? "Remove from Cart"
-                : "Add to Cart"}
-          </button>
-          <Link
-            to={`/product/${product.id}`}
-            className="flex flex-1 items-center justify-center rounded-lg border-2 border-line py-2.5 text-sm font-semibold text-ink transition-all hover:border-primary hover:text-primary"
-          >
-            Details
-          </Link>
-        </div>
+        <button
+          type="button"
+          onClick={handleClick}
+          disabled={!cartItem && (!inStock || !tenures.length)}
+          className="mt-2.5 w-full rounded-xl bg-primary py-2 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {label}
+        </button>
       </div>
-    </div>
+    </article>
   );
 }

@@ -3,7 +3,7 @@ import { Sofa } from "lucide-react";
 import Reveal from "../../../components/common/Reveal";
 import { categoryIcons } from "../categoryIcons";
 
-// Photos: product.images = ["/images/sofa-1.jpg", ...] (same order as product.gallery)
+
 function Pane({ product, index, small = false }) {
   const Icon = categoryIcons[product.category] ?? Sofa;
   const src = product.images?.[index];
