@@ -238,6 +238,7 @@ export const extendRental = async (req, res) => {
 
   rental.endDate = addMonths(rental.endDate, months);
   rental.status = "extended";
+  rental.pickupDate = undefined;
   await rental.save();
   res.json({ success: true, rental });
 };
@@ -266,6 +267,28 @@ export const getAllRentals = async (req, res) => {
 
 export const updateRentalStatus = async (req, res) => {
   const { status, damageCharges, pickupDate } = req.body || {};
+  const { scheduleDate } = req.body || {};
+  if (scheduleDate !== undefined) {
+    const newDate = new Date(scheduleDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (!scheduleDate || Number.isNaN(newDate.getTime()) || newDate < today) {
+      return res.status(400).json({ success: false, message: "Choose today or a later date" });
+    }
+
+    const current = await Rental.findById(req.params.id);
+    if (!current) {
+      return res.status(404).json({ success: false, message: "Rental not found" });
+    }
+    if (current.status === "pending") current.deliveryDate = newDate;
+    else if (["active", "extended"].includes(current.status)) current.pickupDate = newDate;
+    else {
+      return res.status(409).json({ success: false, message: "This order has nothing to schedule" });
+    }
+
+    await current.save();
+    return res.json({ success: true, rental: current });
+  }
 
   if (!["active", "returned", "cancelled"].includes(status)) {
     return res
@@ -300,7 +323,16 @@ export const updateRentalStatus = async (req, res) => {
     update.pickupDate = date;
     update.damageCharges = charges;
   }
-
+  if (status === "active") {
+    const order = await Rental.findById(req.params.id).select("deliveryDate");
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    if (order && order.deliveryDate.toISOString().slice(0, 10) > today) {
+      return res.status(409).json({
+        success: false,
+        message: "This order cannot be marked delivered before its delivery date",
+      });
+    }
+  }
   const rental = await Rental.findOneAndUpdate(
     { _id: req.params.id, status: { $in: allowedPreviousStatuses } },
     { $set: update },

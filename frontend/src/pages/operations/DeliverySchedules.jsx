@@ -34,6 +34,8 @@ function toJob(rental) {
       .map((item) => `${item.product?.name || "Removed product"} × ${item.quantity}`)
       .join(", "),
     due,
+    // A delivery can't be completed before its date
+    tooEarly: isDelivery && Boolean(due) && due.slice(0, 10) > new Date().toLocaleDateString("en-CA"),
     overdue: Boolean(due) && new Date(due) < startOfToday(),
   };
 }
@@ -235,8 +237,10 @@ export default function DeliverySchedules() {
         <div className="flex items-center gap-2 text-[11px]">
           <button
             type="button"
+            disabled={job.tooEarly}
+            title={job.tooEarly ? `Available on ${formatDate(job.due)}` : undefined}
             onClick={() => openModal(job, "complete")}
-            className="rounded-md bg-[#d4825d] px-3 py-1.5 font-medium text-white"
+            className="rounded-md bg-[#d4825d] px-3 py-1.5 font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
           >
             {job.type === "Delivery" ? "Mark delivered" : "Mark picked up"}
           </button>
