@@ -5,35 +5,30 @@ import AdminStatusBadge from "../../../components/admin/AdminStatusBadge";
 import AdminTable from "../../../components/admin/AdminTable";
 import { rentalsApi } from "../../../api/modules/rentals";
 
+// Only rentals that have started. Pending and cancelled ones are on the Orders page.
+const STATUSES = ["active", "extended", "returned"];
+
 const formatDate = (date) =>
   date ? new Date(date).toLocaleDateString("en-IN") : "—";
 
+const statusLabel = (status) => status.charAt(0).toUpperCase() + status.slice(1);
+
 function mapRental(rental) {
   return {
-    ...rental,
     id: rental._id,
+    orderNumber: `ORD-${rental._id.slice(-6).toUpperCase()}`,
     customer: rental.user?.name || rental.user?.email || "Customer",
     customerEmail: rental.user?.email || "",
-    product:
-      rental.items.map((item) => item.product?.name || "Rental item").join(", "),
+    product: rental.items
+      .map((item) => item.product?.name || "Removed product")
+      .join(", "),
     city: rental.deliveryAddress?.city || "—",
     started: formatDate(rental.startDate),
     due: formatDate(rental.endDate),
-    monthlyRent: rental.totalMonthlyRent,
+    monthlyRent: rental.totalMonthlyRent || 0,
     status: rental.status,
   };
 }
-
-function availableStatuses(status) {
-  if (status === "pending") return ["pending", "active", "cancelled"];
-  if (["active", "extended"].includes(status)) return [status, "returned"];
-  return [status];
-}
-
-const statusLabel = (status) =>
-  status.replace(/(^|-)(\w)/g, (_, separator, letter) =>
-    `${separator ? " " : ""}${letter.toUpperCase()}`,
-  );
 
 export default function ManageRentals() {
   const [rentals, setRentals] = useState([]);
@@ -41,65 +36,38 @@ export default function ManageRentals() {
   const [statusFilter, setStatusFilter] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
-  const [savingRentalId, setSavingRentalId] = useState("");
-
-  const loadRentals = async () => {
-    const data = await rentalsApi.listAll();
-    setRentals(data.rentals.map(mapRental));
-  };
 
   useEffect(() => {
-    let active = true;
     rentalsApi
       .listAll()
-      .then((data) => {
-        if (active) setRentals(data.rentals.map(mapRental));
-      })
-      .catch((requestError) => {
-        if (active) {
-          setError(
-            requestError.response?.data?.message ||
-              "Unable to load rentals. Please try again.",
-          );
-        }
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
+      .then((data) =>
+        setRentals(
+          data.rentals
+            .filter((rental) => STATUSES.includes(rental.status))
+            .map(mapRental),
+        ),
+      )
+      .catch((requestError) =>
+        setError(
+          requestError.response?.data?.message ||
+          "Unable to load rentals. Refresh to try again.",
+        ),
+      )
+      .finally(() => setIsLoading(false));
   }, []);
 
   const filteredRentals = useMemo(() => {
     const query = search.trim().toLowerCase();
     return rentals.filter((rental) => {
       const matchesSearch = !query ||
-        [rental.id, rental.customer, rental.customerEmail, rental.product, rental.city]
+        [rental.orderNumber, rental.customer, rental.customerEmail, rental.product, rental.city]
           .some((value) => value.toLowerCase().includes(query));
       return matchesSearch && (!statusFilter || rental.status === statusFilter);
     });
   }, [rentals, search, statusFilter]);
 
-  const changeStatus = async (rentalId, status) => {
-    setError("");
-    setSavingRentalId(rentalId);
-    try {
-      await rentalsApi.updateStatus(rentalId, { status });
-      await loadRentals();
-    } catch (requestError) {
-      setError(
-        requestError.response?.data?.message ||
-        "Unable to update this rental.",
-      );
-    } finally {
-      setSavingRentalId("");
-    }
-  };
-
   const columns = [
-    { key: "id", header: "Rental ID", width: "105px", cellClassName: "font-medium" },
+    { key: "orderNumber", header: "Order ID", width: "115px", cellClassName: "font-medium" },
     {
       key: "customer",
       header: "Customer",
@@ -113,7 +81,7 @@ export default function ManageRentals() {
         </div>
       ),
     },
-    { key: "product", header: "Product", width: "190px" },
+    { key: "product", header: "Product", width: "220px" },
     { key: "city", header: "City", width: "115px", cellClassName: "text-[#6b6f65]" },
     { key: "started", header: "Start date", width: "115px", cellClassName: "text-[#6b6f65]" },
     { key: "due", header: "Return due", width: "115px", cellClassName: "text-[#6b6f65]" },
@@ -126,40 +94,19 @@ export default function ManageRentals() {
     {
       key: "status",
       header: "Status",
-      width: "140px",
+      width: "130px",
       render: (rental) => <AdminStatusBadge status={statusLabel(rental.status)} />,
-    },
-    {
-      key: "actions",
-      header: "Update status",
-      width: "170px",
-      render: (rental) => (
-        <select
-          value={rental.status}
-          onChange={(event) => changeStatus(rental.id, event.target.value)}
-          aria-label={`Update status for rental ${rental.id}`}
-          disabled={savingRentalId === rental.id}
-          className="h-8 rounded-md border border-[#e8e6e0] bg-white px-2 text-[11px] text-[#1f2328]"
-        >
-          {availableStatuses(rental.status).map((status) => (
-            <option key={status} value={status}>{status}</option>
-          ))}
-        </select>
-      ),
     },
   ];
 
-  const activeCount = rentals.filter((rental) =>
-    ["active", "extended"].includes(rental.status),
-  ).length;
-  const pendingCount = rentals.filter((rental) => rental.status === "pending").length;
-  const returnedCount = rentals.filter((rental) => rental.status === "returned").length;
+  const countBy = (status) =>
+    rentals.filter((rental) => rental.status === status).length;
 
   return (
     <div className="flex flex-col gap-5 p-6">
       <AdminPageHeader
         title="Rentals"
-        description="Monitor active rental periods, upcoming returns, and item status."
+        description="View current and returned rentals."
         count={`${rentals.length} total`}
       />
 
@@ -171,9 +118,9 @@ export default function ManageRentals() {
 
       <section className="grid gap-3 sm:grid-cols-3">
         {[
-          { label: "Active rentals", value: activeCount },
-          { label: "Pending", value: pendingCount },
-          { label: "Returned", value: returnedCount },
+          { label: "Active", value: countBy("active") },
+          { label: "Extended", value: countBy("extended") },
+          { label: "Returned", value: countBy("returned") },
         ].map((item) => (
           <article key={item.label} className="rounded-xl border border-[#e8e6e0] bg-white p-4">
             <p className="text-xs text-[#6b6f65]">{item.label}</p>
@@ -189,24 +136,21 @@ export default function ManageRentals() {
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search rental, customer or product"
+            placeholder="Search order, customer or product"
             className="h-9 w-full rounded-lg border border-line bg-sage pl-9 pr-3 text-xs outline-none focus:ring-2 focus:ring-primary/20"
           />
         </label>
-        <label className="flex items-center gap-2 text-xs text-[#6b6f65]">
-          <span>Filter by status</span>
-          <select
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-            aria-label="Filter rentals by status"
-            className="h-9 rounded-lg border border-[#e8e6e0] bg-white px-3 text-xs text-[#1f2328]"
-          >
-            <option value="">All rentals</option>
-            {["pending", "active", "extended", "returned", "cancelled"].map((status) => (
-              <option key={status} value={status}>{status}</option>
-            ))}
-          </select>
-        </label>
+        <select
+          value={statusFilter}
+          onChange={(event) => setStatusFilter(event.target.value)}
+          aria-label="Filter rentals by status"
+          className="h-9 rounded-lg border border-[#e8e6e0] bg-white px-3 text-xs"
+        >
+          <option value="">All rentals</option>
+          {STATUSES.map((status) => (
+            <option key={status} value={status}>{statusLabel(status)}</option>
+          ))}
+        </select>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-[#e8e6e0] bg-white">

@@ -7,13 +7,6 @@ import { rentalsApi } from "../../../api/modules/rentals";
 
 const STATUSES = ["pending", "active", "extended", "returned", "cancelled"];
 
-// Allowed changes, matching updateRentalStatus in the backend
-const NEXT_STATUSES = {
-  pending: ["active", "cancelled"],
-  active: ["returned"],
-  extended: ["returned"],
-};
-
 const statusLabel = (status) => status.charAt(0).toUpperCase() + status.slice(1);
 
 const formatCurrency = (value) => `₹${(value || 0).toLocaleString("en-IN")}`;
@@ -73,15 +66,16 @@ export default function ManageOrders() {
     });
   }, [orders, search, statusFilter]);
 
-  const changeStatus = async (order, status) => {
-    if (!window.confirm(`Change ${order.orderNumber} to ${statusLabel(status)}?`)) return;
+  // Delivery and pickup are handled on the Delivery & pickup page
+  const cancelOrder = async (order) => {
+    if (!window.confirm(`Cancel ${order.orderNumber}? This cannot be undone.`)) return;
     setError("");
     setSavingId(order.id);
     try {
-      await rentalsApi.updateStatus(order.id, { status });
+      await rentalsApi.updateStatus(order.id, { status: "cancelled" });
       await loadOrders();
     } catch (requestError) {
-      setError(errorMessage(requestError, "Unable to update this order."));
+      setError(errorMessage(requestError, "Unable to cancel this order."));
     } finally {
       setSavingId("");
     }
@@ -125,26 +119,21 @@ export default function ManageOrders() {
     },
     {
       key: "actions",
-      header: "Update status",
-      width: "160px",
-      render: (order) => {
-        const options = NEXT_STATUSES[order.status];
-        if (!options) return <span className="text-[11px] text-[#6b6f65]">No actions</span>;
-        return (
-          <select
-            value=""
-            onChange={(event) => changeStatus(order, event.target.value)}
+      header: "Action",
+      width: "130px",
+      render: (order) =>
+        order.status === "pending" ? (
+          <button
+            type="button"
             disabled={savingId === order.id}
-            aria-label={`Update status for order ${order.orderNumber}`}
-            className="h-8 rounded-md border border-[#e8e6e0] bg-white px-2 text-[11px] text-[#1f2328]"
+            onClick={() => cancelOrder(order)}
+            className="rounded-md border border-[#f1c7c2] px-3 py-1.5 text-[11px] text-[#8b2822] disabled:opacity-50"
           >
-            <option value="" disabled>Change to…</option>
-            {options.map((status) => (
-              <option key={status} value={status}>{statusLabel(status)}</option>
-            ))}
-          </select>
-        );
-      },
+            Cancel order
+          </button>
+        ) : (
+          <span className="text-[11px] text-[#6b6f65]">—</span>
+        ),
     },
   ];
 
@@ -155,7 +144,7 @@ export default function ManageOrders() {
     <div className="flex flex-col gap-5 p-6">
       <AdminPageHeader
         title="Orders"
-        description="Track order fulfillment and update order progress."
+        description="View all orders and cancel pending ones."
         count={`${orders.length} total`}
       />
 
