@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Package, Calendar, MapPin, Clock, RefreshCw } from "lucide-react";
+import toast from "react-hot-toast";
 import { rentalsApi } from "../../api/modules/rentals";
 import { useAuth } from "../../context/AuthContext";
 
@@ -69,12 +70,12 @@ export default function MyRentals() {
     setActionId(rentalId);
     try {
       await rentalsApi.cancel(rentalId);
+      toast.success("Rental cancelled successfully");
       await loadRentals();
     } catch (requestError) {
-      setMessage(
-        requestError.response?.data?.message ||
-          "Unable to cancel this rental. Please try again.",
-      );
+      const errorMsg = requestError.response?.data?.message || "Unable to cancel this rental. Please try again.";
+      toast.error(errorMsg);
+      setMessage(errorMsg);
     } finally {
       setActionId("");
     }

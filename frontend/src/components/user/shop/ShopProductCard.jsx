@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import { formatINR } from "../../../data/products";
 import { useCart } from "../../../context/CartContext";
 import { useAuth } from "../../../context/AuthContext";
@@ -22,10 +23,11 @@ export default function ShopProductCard({ product }) {
   const handleClick = () => {
     if (cartItem) {
       removeItem(id, cartItem.tenureMonths);
+      toast.success("Removed from cart");
       return;
     }
 
-    const addProduct = () =>
+    const addProduct = () => {
       addItem({
         product: id,
         name: product.name,
@@ -36,6 +38,8 @@ export default function ShopProductCard({ product }) {
         tenureMonths: tenures[0],
         quantity: 1,
       });
+      toast.success("Added to cart");
+    };
 
     if (!user) {
       requestLogin(() => {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
+import toast from "react-hot-toast";
 import AdminPageHeader from "../../components/admin/AdminPageHeader";
 import AdminStatusBadge from "../../components/admin/AdminStatusBadge";
 import AdminTable from "../../components/admin/AdminTable";
@@ -187,10 +188,23 @@ export default function DeliverySchedules() {
     setIsSaving(true);
     try {
       await rentalsApi.updateStatus(modal.job.id, payload);
+      
+      // Determine success message
+      const isDateChange = payload.scheduleDate;
+      const isDelivery = modal.job.type === "Delivery";
+      const successMsg = isDateChange 
+        ? "Date updated successfully" 
+        : isDelivery 
+          ? "Marked as delivered" 
+          : "Marked as picked up";
+      
+      toast.success(successMsg);
       setModal(null);
       await loadJobs();
     } catch (requestError) {
-      setError(errorMessage(requestError, "Unable to update this schedule."));
+      const errorMsg = errorMessage(requestError, "Unable to update this schedule.");
+      toast.error(errorMsg);
+      setError(errorMsg);
     } finally {
       setIsSaving(false);
     }

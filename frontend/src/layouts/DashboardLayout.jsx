@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import Sidebar from "../components/admin/Sidebar";
 import Topbar from "../components/admin/Topbar";
 import { navConfig } from "../components/admin/navConfig";
@@ -20,12 +21,12 @@ export default function DashboardLayout({ role = "admin" }) {
     setLogoutError("");
     try {
       await logoutPortal();
+      toast.success("Logged out successfully");
       navigate(`/${role}/login`, { replace: true });
     } catch (error) {
-      setLogoutError(
-        error.response?.data?.message ||
-          "Unable to revoke this session. Please try signing out again.",
-      );
+      const errorMsg = error.response?.data?.message || "Unable to revoke this session. Please try signing out again.";
+      toast.error(errorMsg);
+      setLogoutError(errorMsg);
     }
   };
 

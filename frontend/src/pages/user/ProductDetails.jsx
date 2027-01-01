@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Truck } from "lucide-react";
+import toast from "react-hot-toast";
 import { productsApi } from "../../api/modules/products";
 import { useAuth } from "../../context/AuthContext";
 import { useCart } from "../../context/CartContext";
@@ -105,13 +106,16 @@ function ProductView({ productId }) {
   const handleCart = () => {
     if (cartItem) {
       removeItem(product.id, cartItem.tenureMonths);
+      toast.success("Removed from cart");
     } else if (!user) {
       requestLogin(() => {
         addProduct(tenure);
+        toast.success("Added to cart");
         navigate("/cart");
       });
     } else {
       addProduct(tenure);
+      toast.success("Added to cart");
     }
   };
 

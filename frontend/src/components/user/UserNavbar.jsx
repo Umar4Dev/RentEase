@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ChevronDown, LogOut, Menu, Package, Search, ShoppingCart, UserRound, Wrench, X } from "lucide-react";
+import toast from "react-hot-toast";
 import { useAuth } from "../../context/AuthContext";
 import { useCart } from "../../context/CartContext";
 import { AUTH_REQUIRED_EVENT } from "../../utils/authPrompt";
@@ -34,7 +35,7 @@ export default function UserNavbar() {
   const accountMenuRef = useRef(null);
 
   const { user, logout } = useAuth();
-  const { count: cartCount, clearCart } = useCart();
+  const { count: cartCount } = useCart();
   const navigate = useNavigate();
   const { pathname, search, hash } = useLocation();
 
@@ -114,13 +115,13 @@ export default function UserNavbar() {
 
     try {
       await logout();
-      clearCart();
+      toast.success("Logged out successfully");
       setAccountMenuOpen(false);
       navigate("/");
     } catch (requestError) {
-      setLogoutError(
-        requestError.response?.data?.message || "Unable to log out. Please try again.",
-      );
+      const errorMsg = requestError.response?.data?.message || "Unable to log out. Please try again.";
+      toast.error(errorMsg);
+      setLogoutError(errorMsg);
     }
   };
 

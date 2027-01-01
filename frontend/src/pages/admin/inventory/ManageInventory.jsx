@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Trash2,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import AdminTable from "../../../components/admin/AdminTable";
 import AdminStatusBadge from "../../../components/admin/AdminStatusBadge";
 import { productsApi } from "../../../api/modules/products";
@@ -143,28 +144,29 @@ export default function ManageInventory({ basePath = "/admin/inventory", title =
     try {
       if (action === "archive") {
         await productsApi.setActive(product.id, false);
+        toast.success("Product archived");
       } else if (action === "restore") {
         await productsApi.setActive(product.id, true);
+        toast.success("Product restored");
+        setNotice("Product restored successfully.");
       } else {
         await productsApi.remove(product.id);
+        toast.success("Product deleted");
       }
-      if (action === "restore") setNotice("Product restored successfully.");
     } catch (requestError) {
       actionFailed = true;
-      setError(
-        requestError.response?.data?.message ||
-          `Unable to ${action} this product.`,
-      );
+      const errorMsg = requestError.response?.data?.message || `Unable to ${action} this product.`;
+      toast.error(errorMsg);
+      setError(errorMsg);
     }
 
     try {
       await loadInventory();
     } catch (requestError) {
       if (!actionFailed) {
-        setError(
-          requestError.response?.data?.message ||
-            "Unable to refresh inventory. Please try again.",
-        );
+        const errorMsg = requestError.response?.data?.message || "Unable to refresh inventory. Please try again.";
+        toast.error(errorMsg);
+        setError(errorMsg);
       }
     }
 

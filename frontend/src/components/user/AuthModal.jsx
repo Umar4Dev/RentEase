@@ -8,6 +8,7 @@ import {
   LockKeyhole,
   ArrowLeft,
 } from "lucide-react";
+import toast from "react-hot-toast";
 
 import { useAuth } from "../../context/AuthContext";
 
@@ -70,7 +71,6 @@ export default function AuthModal({
   };
 
   const handleRegistrationSuccess = () => {
-    setLoginMessage("Account created successfully. Please sign in.");
     setMode("login");
   };
 
@@ -179,6 +179,7 @@ function LoginForm({
 
     try {
       await login(email, password, "user");
+      toast.success("Welcome back!");
       onLoginSuccess?.();
       onClose();
     } catch (loginError) {
@@ -286,9 +287,6 @@ function LoginForm({
         </div>
 
         {error && <Message type="error">{error}</Message>}
-        {successMessage && (
-          <Message type="success">{successMessage}</Message>
-        )}
 
         <button
           type="submit"
@@ -340,6 +338,7 @@ function RegisterForm({ onSwitch, onRegistered }) {
         password,
       });
 
+      toast.success("Account created successfully! Please sign in.");
       onRegistered();
     } catch (requestError) {
       setError(
@@ -509,6 +508,7 @@ function ForgotPasswordForm({ onSwitch }) {
 
     try {
       const response = await requestPasswordReset(email);
+      toast.success(response.message || "Password reset link sent to your email");
       setMessage(response.message);
     } catch (requestError) {
       setError(

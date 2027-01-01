@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Calendar, MapPin, Package } from "lucide-react";
+import toast from "react-hot-toast";
 import { rentalsApi } from "../../api/modules/rentals";
 import { useAuth } from "../../context/AuthContext";
 import { useCart } from "../../context/CartContext";
@@ -49,12 +50,12 @@ export default function Checkout() {
         deliveryAddress: address,
       });
       clearCart();
+      toast.success("Order placed successfully!");
       navigate("/order-confirmed", { state: { rental: data.rental } });
     } catch (requestError) {
-      setError(
-        requestError.response?.data?.message ||
-          "Could not place the rental. Please try again.",
-      );
+      const errorMsg = requestError.response?.data?.message || "Could not place the rental. Please try again.";
+      toast.error(errorMsg);
+      setError(errorMsg);
     } finally {
       setLoading(false);
     }

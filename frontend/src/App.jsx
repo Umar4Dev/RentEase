@@ -1,4 +1,5 @@
 import { Navigate, Routes, Route } from "react-router-dom";
+import { Toaster } from "react-hot-toast";
 
 import UserRoutes from "./routes/UserRoutes";
 import AdminRoutes from "./routes/AdminRoutes";
@@ -10,6 +11,36 @@ import { ResetPasswordPage } from "./pages/auth/AuthActionPages";
 export default function App() {
   return (
     <PortalAuthProvider>
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          duration: 4000,
+          style: {
+            background: "#fff",
+            color: "#2c1810",
+            border: "1px solid #e8e6e0",
+            borderRadius: "12px",
+            padding: "12px 16px",
+            fontSize: "14px",
+          },
+          success: {
+            iconTheme: {
+              primary: "#d4825d",
+              secondary: "#fff",
+            },
+          },
+          error: {
+            iconTheme: {
+              primary: "#dc2626",
+              secondary: "#fff",
+            },
+            style: {
+              background: "#fff",
+              color: "#2c1810",
+            },
+          },
+        }}
+      />
       <Routes>
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/admin/login" element={<PortalLogin />} />
