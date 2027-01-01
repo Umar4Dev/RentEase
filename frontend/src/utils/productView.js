@@ -6,14 +6,11 @@ const slugify = (value = "") =>
     .replace(/^-|-$/g, "");
 
 export const toProductView = (product) => {
-  console.log("1. Original API Product:", product.images);
   const category =
     product.category && typeof product.category === "object"
       ? product.category
       : null;
   const images = Array.isArray(product.images) ? product.images : [];
-  console.log("2. Images inside mapper:", images);
-  console.log(product.images, "Images");
   const result = {
     ...product,
     id: product._id ?? product.id,
@@ -27,6 +24,5 @@ export const toProductView = (product) => {
     images,
     inStock: product.stock > 0,
   };
-  console.log("3. Final mapped images:", result.images);
   return result;
 };

@@ -15,6 +15,12 @@ export function CartProvider({ children }) {
     localStorage.setItem("cart", JSON.stringify(items));
   }, [items]);
 
+  useEffect(() => {
+    const emptyCart = () => setItems([]);
+    window.addEventListener("rentease:logout", emptyCart);
+    return () => window.removeEventListener("rentease:logout", emptyCart);
+  }, []);
+
   const addItem = (item) =>
     setItems((prev) => {
       const alreadyAdded = prev.some(

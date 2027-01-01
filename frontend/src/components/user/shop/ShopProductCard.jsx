@@ -54,7 +54,8 @@ export default function ShopProductCard({ product }) {
 
   let label = "Add to cart";
   if (cartItem) label = "Remove from cart";
-  else if (!inStock || !tenures.length) label = "Unavailable";
+  else if (!inStock) label = "Out of stock";
+  else if (!tenures.length) label = "Unavailable";
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl bg-white p-2 shadow-[0_4px_20px_rgba(0,40,36,0.12)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_12px_30px_rgba(0,40,36,0.22)] motion-reduce:transform-none">
@@ -70,7 +71,11 @@ export default function ShopProductCard({ product }) {
             className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         )}
-
+        {!inStock && (
+          <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2.5 py-1 text-[10px] font-semibold text-white">
+            Out of stock
+          </span>
+        )}
         {tenures.length > 0 && (
           <span className="absolute bottom-2 right-2 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-primary shadow">
             {tenures.join(" · ")} months

@@ -134,6 +134,7 @@ export function AuthProvider({ children }) {
     await authApi.logout();
     clearStoredSession();
     setUser(null);
+    window.dispatchEvent(new Event("rentease:logout"));
   }, []);
 
   return (

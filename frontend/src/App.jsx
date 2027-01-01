@@ -1,12 +1,21 @@
+
+import { useAuth } from "./context/AuthContext";
 import { Navigate, Routes, Route } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
-
 import UserRoutes from "./routes/UserRoutes";
 import AdminRoutes from "./routes/AdminRoutes";
 import PortalLogin from "./pages/portal-auth/PortalLogin";
 import PortalProtectedRoute from "./components/common/PortalProtectedRoute";
 import { PortalAuthProvider } from "./context/PortalAuthContext";
 import { ResetPasswordPage } from "./pages/auth/AuthActionPages";
+
+function CustomerArea() {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return null;
+
+  const isAdmin = user?.roles?.includes("admin") || user?.role === "admin";
+  return isAdmin ? <Navigate to="/admin/dashboard" replace /> : <UserRoutes />;
+}
 
 export default function App() {
   return (
@@ -53,7 +62,7 @@ export default function App() {
           }
         />
         <Route path="/vendor/*" element={<Navigate to="/" replace />} />
-        <Route path="/*" element={<UserRoutes />} />
+        <Route path="/*" element={<CustomerArea />} />
       </Routes>
     </PortalAuthProvider>
   );
