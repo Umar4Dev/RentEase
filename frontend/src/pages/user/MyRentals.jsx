@@ -4,6 +4,7 @@ import { Package, Calendar, MapPin, Clock, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
 import { rentalsApi } from "../../api/modules/rentals";
 import { useAuth } from "../../context/AuthContext";
+import RentalDispute from "../../components/user/RentalDispute";
 
 const statusConfig = {
   pending: { bg: "bg-yellow-50", text: "text-yellow-700", border: "border-yellow-200", label: "Pending" },
@@ -34,7 +35,7 @@ export default function MyRentals() {
     } catch (requestError) {
       setMessage(
         requestError.response?.data?.message ||
-          "Unable to refresh your rentals. Please try again.",
+        "Unable to refresh your rentals. Please try again.",
       );
     } finally {
       setIsRefreshing(false);
@@ -52,7 +53,7 @@ export default function MyRentals() {
         if (active) {
           setMessage(
             requestError.response?.data?.message ||
-              "Unable to load your rentals. Please try again.",
+            "Unable to load your rentals. Please try again.",
           );
         }
       })
@@ -147,10 +148,10 @@ export default function MyRentals() {
                     <Calendar size={18} className="text-muted" />
                     <div>
                       <p className="text-sm font-medium text-ink">
-                        Order placed on {new Date(rental.createdAt).toLocaleDateString("en-IN", { 
-                          year: "numeric", 
-                          month: "long", 
-                          day: "numeric" 
+                        Order placed on {new Date(rental.createdAt).toLocaleDateString("en-IN", {
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric"
                         })}
                       </p>
                       <p className="text-xs text-muted">Order ID: #{rental._id}</p>
@@ -258,6 +259,9 @@ export default function MyRentals() {
                     </div>
                   </div>
                 </div>
+                {["active", "extended", "returned"].includes(rental.status) && (
+                  <RentalDispute rentalId={rental._id} />
+                )}
               </div>
             );
           })}
