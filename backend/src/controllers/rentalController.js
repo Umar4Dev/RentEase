@@ -18,16 +18,16 @@ const restoreStock = (rental) =>
 const apiError = (message, statusCode = 400) =>
   Object.assign(new Error(message), { statusCode });
 
+const fail = (res, code, message) =>
+  res.status(code).json({ success: false, message });
+
+const RENTAL_STATUSES = ["pending", "active", "returned", "extended", "cancelled"];
+
 export const createRental = async (req, res, next) => {
   const { items, deliveryDate, deliveryAddress } = req.body || {};
 
   if (!Array.isArray(items) || items.length === 0 || !deliveryDate) {
-    return res
-      .status(400)
-      .json({
-        success: false,
-        message: "Items and delivery date are required",
-      });
+    return fail(res, 400, "Items and delivery date are required");
   }
   if (
     typeof deliveryAddress?.line1 !== "string" ||
@@ -35,24 +35,14 @@ export const createRental = async (req, res, next) => {
     typeof deliveryAddress?.city !== "string" ||
     !deliveryAddress.city.trim()
   ) {
-    return res
-      .status(400)
-      .json({
-        success: false,
-        message: "Delivery address (line1, city) is required",
-      });
+    return fail(res, 400, "Delivery address (line1, city) is required");
   }
 
   const delivery = new Date(deliveryDate);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   if (isNaN(delivery) || delivery < today) {
-    return res
-      .status(400)
-      .json({
-        success: false,
-        message: "Delivery date must be today or later",
-      });
+    return fail(res, 400, "Delivery date must be today or later");
   }
 
   const reserved = [];
@@ -63,8 +53,7 @@ export const createRental = async (req, res, next) => {
       if (!item || typeof item !== "object") {
         throw apiError("Each rental item must be an object");
       }
-      const quantity =
-        item.quantity === undefined ? 1 : Number(item.quantity);
+      const quantity = item.quantity === undefined ? 1 : Number(item.quantity);
       const tenureMonths = Number(item.tenureMonths);
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
         throw apiError("Quantity must be a whole number between 1 and 50");
@@ -144,16 +133,8 @@ export const createRental = async (req, res, next) => {
 export const getMyRentals = async (req, res) => {
   const filter = { user: req.user._id };
   if (req.query.status) {
-    if (
-      typeof req.query.status !== "string" ||
-      !["pending", "active", "returned", "extended", "cancelled"].includes(
-        req.query.status,
-      )
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Rental status is invalid",
-      });
+    if (!RENTAL_STATUSES.includes(req.query.status)) {
+      return fail(res, 400, "Rental status is invalid");
     }
     filter.status = req.query.status;
   }
@@ -169,27 +150,18 @@ export const getRentalById = async (req, res) => {
     .populate("items.product", "name images city")
     .populate("user", "name email phone");
 
-  if (!rental)
-    return res
-      .status(404)
-      .json({ success: false, message: "Rental not found" });
+  if (!rental) return fail(res, 404, "Rental not found");
 
   const isOwner = rental.user?._id.toString() === req.user._id.toString();
   if (!isOwner && !hasRole(req.user, "admin")) {
-    return res
-      .status(403)
-      .json({ success: false, message: "Not allowed to view this rental" });
+    return fail(res, 403, "Not allowed to view this rental");
   }
   res.json({ success: true, rental });
 };
 
 export const cancelRental = async (req, res) => {
   const rental = await Rental.findOneAndUpdate(
-    {
-      _id: req.params.id,
-      user: req.user._id,
-      status: "pending",
-    },
+    { _id: req.params.id, user: req.user._id, status: "pending" },
     { $set: { status: "cancelled" } },
     { new: true },
   );
@@ -198,15 +170,8 @@ export const cancelRental = async (req, res) => {
       _id: req.params.id,
       user: req.user._id,
     }).select("status");
-    if (!existingRental) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Rental not found" });
-    }
-    return res.status(409).json({
-      success: false,
-      message: "Only pending rentals can be cancelled",
-    });
+    if (!existingRental) return fail(res, 404, "Rental not found");
+    return fail(res, 409, "Only pending rentals can be cancelled");
   }
 
   await restoreStock(rental);
@@ -216,24 +181,14 @@ export const cancelRental = async (req, res) => {
 export const extendRental = async (req, res) => {
   const months = Number((req.body || {}).months);
   if (!Number.isInteger(months) || months < 1 || months > 24) {
-    return res
-      .status(400)
-      .json({ success: false, message: "Provide months between 1 and 24" });
+    return fail(res, 400, "Provide months between 1 and 24");
   }
 
-  const rental = await Rental.findOne({
-    _id: req.params.id,
-    user: req.user._id,
-  });
-  if (!rental)
-    return res
-      .status(404)
-      .json({ success: false, message: "Rental not found" });
+  const rental = await Rental.findOne({ _id: req.params.id, user: req.user._id });
+  if (!rental) return fail(res, 404, "Rental not found");
 
   if (!["active", "extended"].includes(rental.status)) {
-    return res
-      .status(400)
-      .json({ success: false, message: "Only active rentals can be extended" });
+    return fail(res, 400, "Only active rentals can be extended");
   }
 
   rental.endDate = addMonths(rental.endDate, months);
@@ -247,16 +202,8 @@ export const extendRental = async (req, res) => {
 
 export const getAllRentals = async (req, res) => {
   const filter = req.query.status ? { status: req.query.status } : {};
-  if (
-    req.query.status !== undefined &&
-    (typeof req.query.status !== "string" ||
-      !["pending", "active", "returned", "extended", "cancelled"].includes(
-        req.query.status,
-      ))
-  ) {
-    return res
-      .status(400)
-      .json({ success: false, message: "Rental status is invalid" });
+  if (req.query.status !== undefined && !RENTAL_STATUSES.includes(req.query.status)) {
+    return fail(res, 400, "Rental status is invalid");
   }
   const rentals = await Rental.find(filter)
     .populate("user", "name email phone")
@@ -265,74 +212,98 @@ export const getAllRentals = async (req, res) => {
   res.json({ success: true, count: rentals.length, rentals });
 };
 
-export const updateRentalStatus = async (req, res) => {
-  const { status, damageCharges, pickupDate } = req.body || {};
-  const { scheduleDate } = req.body || {};
-  if (scheduleDate !== undefined) {
-    const newDate = new Date(scheduleDate);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    if (!scheduleDate || Number.isNaN(newDate.getTime()) || newDate < today) {
-      return res.status(400).json({ success: false, message: "Choose today or a later date" });
-    }
-
-    const current = await Rental.findById(req.params.id);
-    if (!current) {
-      return res.status(404).json({ success: false, message: "Rental not found" });
-    }
-    if (current.status === "pending") current.deliveryDate = newDate;
-    else if (["active", "extended"].includes(current.status)) current.pickupDate = newDate;
-    else {
-      return res.status(409).json({ success: false, message: "This order has nothing to schedule" });
-    }
-
-    await current.save();
-    return res.json({ success: true, rental: current });
+// Change the delivery or pickup date
+const reschedule = async (req, res, scheduleDate) => {
+  const newDate = new Date(scheduleDate);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (!scheduleDate || Number.isNaN(newDate.getTime()) || newDate < today) {
+    return fail(res, 400, "Choose today or a later date");
   }
 
+  const current = await Rental.findById(req.params.id);
+  if (!current) return fail(res, 404, "Rental not found");
+
+  if (current.status === "pending") current.deliveryDate = newDate;
+  else if (["active", "extended"].includes(current.status)) current.pickupDate = newDate;
+  else return fail(res, 409, "This order has nothing to schedule");
+
+  await current.save();
+  return res.json({ success: true, rental: current });
+};
+
+// Record the condition of a picked-up item
+const inspect = async (req, res, inspection) => {
+  const { condition, damageCharges, note } = inspection || {};
+  if (!["good", "damaged"].includes(condition)) {
+    return fail(res, 400, "Condition must be good or damaged");
+  }
+
+  const current = await Rental.findById(req.params.id);
+  if (!current) return fail(res, 404, "Rental not found");
+
+  const charges = condition === "damaged" ? Number(damageCharges) : 0;
+  if (!Number.isFinite(charges) || charges < 0 || charges > current.totalDeposit) {
+    return fail(res, 400, `Damage charge must be between 0 and ${current.totalDeposit}`);
+  }
+
+  // Matching "pending" means an item can only be inspected once
+  const rental = await Rental.findOneAndUpdate(
+    { _id: current._id, status: "returned", inspectionStatus: "pending" },
+    {
+      $set: {
+        inspectionStatus: "done",
+        condition,
+        damageCharges: charges,
+        inspectionNote: typeof note === "string" ? note.trim() : "",
+        inspectedAt: new Date(),
+      },
+    },
+    { new: true, runValidators: true },
+  );
+  if (!rental) return fail(res, 409, "This item is not waiting for inspection");
+
+  // Only a good item can be rented again
+  if (condition === "good") await restoreStock(rental);
+  return res.json({ success: true, rental });
+};
+
+export const updateRentalStatus = async (req, res) => {
+  const { status, damageCharges, pickupDate, scheduleDate, inspection } = req.body || {};
+
+  if (scheduleDate !== undefined) return reschedule(req, res, scheduleDate);
+  if (inspection !== undefined) return inspect(req, res, inspection);
+
   if (!["active", "returned", "cancelled"].includes(status)) {
-    return res
-      .status(400)
-      .json({
-        success: false,
-        message: "Status must be active, returned or cancelled",
-      });
+    return fail(res, 400, "Status must be active, returned or cancelled");
   }
 
   const allowedPreviousStatuses =
-    status === "active"
-      ? ["pending"]
-      : status === "returned"
-        ? ["active", "extended"]
-        : ["pending"];
+    status === "returned" ? ["active", "extended"] : ["pending"];
   const update = { status };
+
   if (status === "returned") {
     const charges = damageCharges === undefined ? 0 : Number(damageCharges);
     if (!Number.isFinite(charges) || charges < 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Damage charges must be zero or greater",
-      });
+      return fail(res, 400, "Damage charges must be zero or greater");
     }
     const date = pickupDate ? new Date(pickupDate) : new Date();
     if (Number.isNaN(date.getTime())) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Pickup date is invalid" });
+      return fail(res, 400, "Pickup date is invalid");
     }
     update.pickupDate = date;
     update.damageCharges = charges;
+    update.inspectionStatus = "pending";
   }
+
   if (status === "active") {
     const order = await Rental.findById(req.params.id).select("deliveryDate");
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
     if (order && order.deliveryDate.toISOString().slice(0, 10) > today) {
-      return res.status(409).json({
-        success: false,
-        message: "This order cannot be marked delivered before its delivery date",
-      });
+      return fail(res, 409, "This order cannot be marked delivered before its delivery date");
     }
   }
+
   const rental = await Rental.findOneAndUpdate(
     { _id: req.params.id, status: { $in: allowedPreviousStatuses } },
     { $set: update },
@@ -340,12 +311,9 @@ export const updateRentalStatus = async (req, res) => {
   );
   if (!rental) {
     const exists = await Rental.exists({ _id: req.params.id });
-    return res.status(exists ? 409 : 404).json({
-      success: false,
-      message: exists
-        ? "This rental cannot move to that status"
-        : "Rental not found",
-    });
+    return exists
+      ? fail(res, 409, "This rental cannot move to that status")
+      : fail(res, 404, "Rental not found");
   }
 
   if (status === "active") {
@@ -353,9 +321,10 @@ export const updateRentalStatus = async (req, res) => {
     rental.startDate = rental.deliveryDate;
     rental.endDate = addMonths(rental.deliveryDate, maxTenure);
     await rental.save();
-  } else {
+  } else if (status === "cancelled") {
     await restoreStock(rental);
   }
+  // Returned items go back into stock only after a "good" inspection
 
   res.json({ success: true, rental });
 };

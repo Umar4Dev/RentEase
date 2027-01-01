@@ -41,6 +41,10 @@ const rentalSchema = new mongoose.Schema(
     totalMonthlyRent: { type: Number, default: 0 },
     totalDeposit: { type: Number, default: 0 },
     damageCharges: { type: Number, default: 0 },
+    inspectionStatus: { type: String, enum: ["pending", "done"] },
+    condition: { type: String, enum: ["good", "damaged"] },
+    inspectionNote: String,
+    inspectedAt: Date,
   },
   { timestamps: true }
 );
